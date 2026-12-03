@@ -1,0 +1,12 @@
+Shopware 6 Toolbox for OpenIDEA is an independent Sidworks project.
+
+compat/languages/*.toml are copied from l0ng-ai/openidea v0.1.57
+(ceb020857a729c4d337ac8f400b4f7cf0a7d517f), Copyright OpenIDEA contributors,
+licensed under Apache License 2.0. See compat/OPENIDEA-LICENSE.
+The Rust component uses the OpenIDEA plugin SDK under Apache License 2.0.
+
+Shopware Language Server is a separate executable developed by Shopware AG
+and contributors, licensed under MIT. The installer downloads an unmodified,
+checksum-verified upstream release. See compat/SHOPWARE-LSP-LICENSE.
+
+Shopware, OpenIDEA and PhpStorm names belong to their respective owners.

@@ -1,0 +1,516 @@
+mod edits;
+mod protocol;
+
+use openidea_plugin::{
+    ContentTab, Error, FileDiff, Invocation, NotificationLevel, PickItem, Plugin, Project, Range,
+    file_actions::{FileAction, FileActions, FileOperation},
+    host,
+    providers::Document,
+    register_plugin, text,
+};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+
+#[derive(Default)]
+pub struct Shopware;
+
+impl Plugin for Shopware {
+    fn run_command(
+        &mut self,
+        id: &str,
+        invocation: &Invocation,
+        _argument: Option<&str>,
+    ) -> Result<Option<String>, Error> {
+        if id == "documentation" {
+            host::open_url("https://github.com/sidworks-dev/openidea-plugin-shopware6#readme")?;
+            return Ok(None);
+        }
+        let project = invocation
+            .project()
+            .ok_or("Open a Shopware or Symfony project first")?;
+        match id {
+            "status" => {
+                let catalog = protocol::catalog(&project)?;
+                host::notify(
+                    NotificationLevel::Info,
+                    "Shopware LSP",
+                    &format!(
+                        "Connected. Integration protocol {}; {} scaffold types. Editor features follow the server's advertised capabilities.",
+                        catalog.protocol_version,
+                        catalog.scaffolds.len()
+                    ),
+                );
+            }
+            "reindex" => {
+                let response: Value =
+                    protocol::request(&project, "shopware/forceReindex", Value::Null)?;
+                host::notify(
+                    NotificationLevel::Info,
+                    "Shopware LSP",
+                    response["message"].as_str().unwrap_or("Reindex requested"),
+                );
+            }
+            "routes" => browse(
+                &project,
+                "shopware/symfony/analytics/routes",
+                json!({}),
+                "Routes",
+                route_item,
+            )?,
+            "service" => {
+                protocol::catalog(&project)?;
+                let Some(identifier) = host::input("Service ID or fully qualified class", None)?
+                else {
+                    return Ok(None);
+                };
+                if identifier.trim().is_empty() {
+                    return Ok(None);
+                }
+                let entries = protocol::list(
+                    &project,
+                    "shopware/symfony/analytics/services/locate",
+                    json!({"identifier": identifier}),
+                )?;
+                let mut locations = Vec::new();
+                for entry in entries {
+                    if let Some(definitions) = entry["definitions"].as_array() {
+                        for definition in definitions {
+                            locations.push(json!({"label": entry["id"], "description": definition["source"], "uri": definition["fileUri"], "line": definition["sourceLine"]}));
+                        }
+                    }
+                    if entry["classFileUri"].is_string() {
+                        locations.push(json!({"label": entry["id"], "description": "PHP class", "uri": entry["classFileUri"], "line": entry["classLine"]}));
+                    }
+                }
+                choose_location(&project, "Service definitions", &locations, generic_item)?;
+            }
+            "extensions" => browse(
+                &project,
+                "shopware/extension/all",
+                Value::Null,
+                "Extensions",
+                extension_item,
+            )?,
+            "storefront-snippets" | "admin-snippets" => {
+                let method = if id == "admin-snippets" {
+                    "shopware/snippet/admin/all"
+                } else {
+                    "shopware/snippet/storefront/all"
+                };
+                browse(
+                    &project,
+                    method,
+                    Value::Null,
+                    "Snippet definitions",
+                    snippet_item,
+                )?;
+            }
+            _ => return Err(Error::NotFound(format!("Unknown command: {id}"))),
+        }
+        Ok(None)
+    }
+}
+
+type Item = (String, String, Option<String>, u32);
+fn field<'a>(value: &'a Value, key: &str) -> &'a str {
+    value[key].as_str().unwrap_or("")
+}
+fn optional_field(value: &Value, key: &str) -> Option<String> {
+    value[key]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+}
+fn line(value: &Value, key: &str) -> u32 {
+    // The analytics catalog uses one-based source lines; the editor uses zero-based.
+    value[key]
+        .as_u64()
+        .unwrap_or(0)
+        .saturating_sub(1)
+        .min(u32::MAX as u64) as u32
+}
+
+fn route_item(v: &Value) -> Item {
+    (
+        field(v, "name").into(),
+        format!("{} {}", field(v, "path"), field(v, "controller")),
+        optional_field(v, "controllerUri").or_else(|| optional_field(v, "sourceUri")),
+        if v["controllerUri"].is_string() {
+            line(v, "controllerLine")
+        } else {
+            line(v, "sourceLine")
+        },
+    )
+}
+fn generic_item(v: &Value) -> Item {
+    (
+        field(v, "label").into(),
+        field(v, "description").into(),
+        optional_field(v, "uri"),
+        line(v, "line"),
+    )
+}
+fn snippet_item(v: &Value) -> Item {
+    (
+        field(v, "key").into(),
+        field(v, "text").into(),
+        optional_field(v, "file"),
+        0,
+    )
+}
+fn extension_item(v: &Value) -> Item {
+    let path = field(v, "Path");
+    let kind = if v["Type"] == 0 {
+        "Plugin / bundle"
+    } else {
+        "App"
+    };
+    let target = if v["Type"] == 0 {
+        path.to_string()
+    } else {
+        format!("{}/manifest.xml", path.trim_end_matches('/'))
+    };
+    (
+        field(v, "Name").into(),
+        format!("{kind} — {path}"),
+        (!path.is_empty()).then_some(target),
+        0,
+    )
+}
+
+fn browse(
+    project: &Project,
+    method: &str,
+    params: Value,
+    title: &str,
+    item: fn(&Value) -> Item,
+) -> Result<(), Error> {
+    // Validate the custom protocol before using an installed server's API.
+    protocol::catalog(project)?;
+    let entries = protocol::list(project, method, params)?;
+    choose_location(project, title, &entries, item)
+}
+
+fn choose_location(
+    project: &Project,
+    title: &str,
+    entries: &[Value],
+    item: fn(&Value) -> Item,
+) -> Result<(), Error> {
+    if entries.is_empty() {
+        host::notify(
+            NotificationLevel::Info,
+            "Shopware",
+            "No results yet. Wait for indexing or rebuild the index.",
+        );
+        return Ok(());
+    }
+    let items: Vec<_> = entries
+        .iter()
+        .enumerate()
+        .map(|(i, v)| {
+            let (label, description, _, _) = item(v);
+            PickItem::new(&i.to_string(), &label).description(&description)
+        })
+        .collect();
+    let Some(key) = host::pick(title, &items)? else {
+        return Ok(());
+    };
+    let index: usize = key
+        .parse()
+        .map_err(|_| Error::Invalid("Invalid selection".into()))?;
+    let entry = entries.get(index).ok_or("Invalid selection")?;
+    let (_, _, target, line) = item(entry);
+    if let Some(target) = target {
+        let uri = if target.starts_with("file:") {
+            target
+        } else {
+            edits::file_uri(&target)?
+        };
+        let path = edits::within_root(&project.root()?, &uri)?;
+        host::open_location(&path, line, 0)?;
+    } else {
+        host::open_content_tab(&ContentTab {
+            key: "shopware-result".into(),
+            title: title.into(),
+            language: Some("json".into()),
+            content: serde_json::to_string_pretty(entry).unwrap_or_default(),
+            read_only: true,
+            ..Default::default()
+        })?;
+    }
+    Ok(())
+}
+
+impl FileActions for Shopware {
+    fn file_actions(&mut self, doc: &Document, selection: Range) -> Vec<FileAction> {
+        // Never block the editor on a server roundtrip. Resolve only on selection.
+        let mut actions = vec![FileAction {
+            title: "Shopware: New File…".into(),
+            kind: Some("refactor.rewrite".into()),
+            data: Some("scaffold".into()),
+            ..Default::default()
+        }];
+        if doc.language == "twig"
+            && doc
+                .path
+                .replace('\\', "/")
+                .contains("/Resources/views/storefront/")
+            && let Some(block) = block_at(&doc.text, selection.start.line)
+        {
+            actions.push(FileAction {
+                title: format!("Shopware: Extend block '{block}'…"),
+                kind: Some("refactor.rewrite".into()),
+                data: Some(format!("block:{block}")),
+                ..Default::default()
+            });
+        }
+        actions
+    }
+
+    fn resolve_file_action(
+        &mut self,
+        doc: &Document,
+        action: FileAction,
+    ) -> Result<FileAction, Error> {
+        let project = host::invoking_project().ok_or("Open a project first")?;
+        let catalog = protocol::catalog(&project)?;
+        let response = match action.data.as_deref() {
+            Some("scaffold") => scaffold(&project, doc, catalog)?,
+            Some(data) if data.starts_with("block:") => extend_block(&project, doc, &data[6..])?,
+            _ => return Err(Error::Invalid("Unknown Shopware action".into())),
+        };
+        let edit = edits::action_from_response(&project.root()?, &response, &action.title)?;
+        preview(&project, &edit)?;
+        Ok(edit)
+    }
+}
+
+fn block_at(source: &str, line: u32) -> Option<String> {
+    let line = source.lines().nth(line as usize)?;
+    let (_, tag) = line.split_once("{%")?;
+    let tag = tag.trim_start_matches('-').trim_start();
+    let mut words = tag.split_whitespace();
+    if words.next()? != "block" {
+        return None;
+    }
+    let name = words.next()?.trim_end_matches("%}").trim_end_matches('-');
+    (!name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+        .then(|| name.into())
+}
+
+fn scaffold(project: &Project, doc: &Document, catalog: protocol::Catalog) -> Result<Value, Error> {
+    let scaffolds: Vec<_> = catalog
+        .scaffolds
+        .iter()
+        .filter(|s| s.workflow == "workspace-edit")
+        .collect();
+    let items: Vec<_> = scaffolds
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            PickItem::new(&i.to_string(), &format!("{}: {}", s.family, s.label))
+                .description(&s.description)
+        })
+        .collect();
+    let key = host::pick("New Shopware / Symfony file", &items)?.ok_or(Error::Cancelled)?;
+    let selected = scaffolds
+        .get(
+            key.parse::<usize>()
+                .map_err(|_| Error::Invalid("Invalid scaffold".into()))?,
+        )
+        .ok_or("Invalid scaffold")?;
+    let default_directory = doc
+        .path
+        .rsplit_once(['/', '\\'])
+        .map(|(p, _)| p)
+        .unwrap_or("");
+    let directory = host::input(
+        "Existing target directory (absolute path)",
+        Some(default_directory),
+    )?
+    .ok_or(Error::Cancelled)?;
+    let directory_uri = edits::file_uri(&directory)?;
+    edits::within_root(
+        &format!("{}/", project.root()?.trim_end_matches('/')),
+        &format!("{}/.target", directory_uri.trim_end_matches('/')),
+    )?;
+    let name =
+        host::input("Name", selected.name_placeholder.as_deref())?.ok_or(Error::Cancelled)?;
+    let mut params = json!({"kind": selected.kind, "directoryUri": directory_uri, "name": name});
+    for option in &selected.options {
+        if let Some(value) = prompt_field(option)? {
+            params[&option.name] = value;
+        }
+    }
+    let method = match selected.family.as_str() {
+        "shopware" => "shopware/scaffold/create",
+        "symfony" => "shopware/symfony/scaffold/create",
+        _ => return Err(Error::Invalid("Unknown scaffold family".into())),
+    };
+    protocol::request(project, method, params)
+}
+
+fn prompt_field(field: &protocol::Field) -> Result<Option<Value>, Error> {
+    let default = field.default.as_ref().map(|v| {
+        v.as_str()
+            .map(String::from)
+            .unwrap_or_else(|| v.to_string())
+    });
+    let value = if !field.choices.is_empty() || field.kind == "boolean" {
+        let choices = if field.kind == "boolean" {
+            vec!["false".into(), "true".into()]
+        } else {
+            field.choices.clone()
+        };
+        let mut items: Vec<_> = choices.iter().map(|s| PickItem::new(s, s)).collect();
+        if !field.required {
+            items.insert(0, PickItem::new("__default", "Use server default"));
+        }
+        let selected = host::pick(&field.label, &items)?.ok_or(Error::Cancelled)?;
+        if selected == "__default" {
+            return Ok(None);
+        }
+        selected
+    } else {
+        host::input(
+            &format!(
+                "{}{}",
+                field.label,
+                if field.required {
+                    " (required)"
+                } else {
+                    " (optional)"
+                }
+            ),
+            default.as_deref(),
+        )?
+        .ok_or(Error::Cancelled)?
+    };
+    if value.trim().is_empty() {
+        return if field.required {
+            Err(Error::Invalid(format!("{} is required", field.label)))
+        } else {
+            Ok(None)
+        };
+    }
+    Ok(Some(match field.kind.as_str() {
+        "boolean" => Value::Bool(value == "true"),
+        "integer" => json!(
+            value
+                .parse::<i64>()
+                .map_err(|_| Error::Invalid(format!("{} must be an integer", field.label)))?
+        ),
+        "string" => Value::String(value),
+        other => {
+            return Err(Error::Invalid(format!(
+                "Unsupported scaffold field type: {other}"
+            )));
+        }
+    }))
+}
+
+fn extend_block(project: &Project, doc: &Document, block: &str) -> Result<Value, Error> {
+    let extensions = protocol::list(project, "shopware/extension/all", Value::Null)?;
+    let extensions: Vec<_> = extensions.into_iter().filter(|v| v["Type"] == 0).collect();
+    if extensions.is_empty() {
+        return Err(
+            "No plugin extension found. Wait for indexing or create a Shopware plugin first."
+                .into(),
+        );
+    }
+    let items: Vec<_> = extensions
+        .iter()
+        .enumerate()
+        .map(|(i, v)| PickItem::new(&i.to_string(), field(v, "Name")).description(field(v, "Path")))
+        .collect();
+    let key = host::pick("Extend block in plugin", &items)?.ok_or(Error::Cancelled)?;
+    let extension = extensions
+        .get(
+            key.parse::<usize>()
+                .map_err(|_| Error::Invalid("Invalid extension".into()))?,
+        )
+        .ok_or("Invalid extension")?;
+    protocol::request(
+        project,
+        "shopware/twig/extendBlock",
+        json!({"textUri": edits::file_uri(&doc.path)?, "blockName": block, "extension": field(extension,"Name")}),
+    )
+}
+
+fn preview(project: &Project, action: &FileAction) -> Result<(), Error> {
+    let mut files = BTreeMap::new();
+    for op in &action.operations {
+        if let FileOperation::Create { path, text, .. } = op {
+            if project.exists(path)? {
+                return Err(Error::Invalid(format!("File already exists: {path}")));
+            }
+            files.insert(path.clone(), (None, text.clone()));
+        }
+    }
+    for (path, changes) in &action.edits {
+        if !files.contains_key(path) {
+            let before = project.read_file(path)?;
+            files.insert(path.clone(), (Some(before.clone()), before));
+        }
+        let (_, after) = files.get_mut(path).unwrap();
+        let mut replacements = Vec::new();
+        for edit in changes {
+            let start = text::offset(after, edit.range.start).ok_or("Invalid UTF-16 edit start")?;
+            let end = text::offset(after, edit.range.end).ok_or("Invalid UTF-16 edit end")?;
+            if text::position(after, start) != edit.range.start
+                || text::position(after, end) != edit.range.end
+            {
+                return Err(Error::Invalid(
+                    "Server edit is outside the document or splits a UTF-16 character".into(),
+                ));
+            }
+            replacements.push((start, end, &edit.text));
+        }
+        replacements.sort_by_key(|(start, end, _)| (*start, *end));
+        if replacements
+            .windows(2)
+            .any(|p| p[0].1 > p[1].0 || p[0].0 == p[1].0)
+        {
+            return Err(Error::Invalid("Overlapping server edits".into()));
+        }
+        for (start, end, new) in replacements.into_iter().rev() {
+            after.replace_range(start..end, new);
+        }
+    }
+    for (path, (before, after)) in &files {
+        host::open_file_diff(
+            &FileDiff {
+                left: before.clone(),
+                right: Some(after.clone()),
+                title: Some(action.title.clone()),
+                ..Default::default()
+            },
+            Some(path),
+        )?;
+    }
+    if !host::confirm(
+        "Apply Shopware changes?",
+        &format!(
+            "Apply the {} file change(s) shown in the diff tabs? You can undo the entire action in one step.",
+            files.len()
+        ),
+    )? {
+        return Err(Error::Cancelled);
+    }
+    // Return only the plan that was reviewed, even if another editor changed
+    // a destination while a confirmation dialog was open.
+    for (path, (before, _)) in files {
+        match before {
+            Some(before) if project.read_file(&path)? != before => return Err(Error::Stale),
+            None if project.exists(&path)? => return Err(Error::Stale),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+register_plugin!(Shopware, file_actions);
+
+#[cfg(test)]
+mod tests;

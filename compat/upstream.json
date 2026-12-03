@@ -1,0 +1,29 @@
+{
+  "openideaVersion": "0.1.57",
+  "openideaRevision": "ceb020857a729c4d337ac8f400b4f7cf0a7d517f",
+  "serverVersion": "0.3.61",
+  "serverChecksums": {
+    "shopware-lsp_0.3.61_darwin_amd64.zip": "94bb87f1b8dcff84c5741ebd28de94f3f35df751b376902e04c3f59d7ef6e75f",
+    "shopware-lsp_0.3.61_darwin_arm64.zip": "c66a4f46514efae5319fe90bf66a5748ba15fa7496ac19c22889872b757141ca",
+    "shopware-lsp_0.3.61_linux_amd64.zip": "64620b9de4077d8c8148ba9177da46dd7c6d6c8acc7a54342cd6dac130ed9df5",
+    "shopware-lsp_0.3.61_linux_arm.zip": "0e5b72a5e5aafb112f2ed9d0fb9c720e877d6ae02cedb3babfa5e57729680f2f",
+    "shopware-lsp_0.3.61_linux_arm64.zip": "ec20704336273f34145c9fa90667c95e48802f2d9ef120e1363acd7a8f0ae788",
+    "shopware-lsp_0.3.61_windows_amd64.zip": "44359fe9426d2b69fc665208ec2ba289469c2a6ab373f8982f294c8f39268461"
+  },
+  "languages": [
+    "php",
+    "twig",
+    "xml",
+    "yaml",
+    "json",
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact",
+    "vue",
+    "scss",
+    "html",
+    "dotenv",
+    "dockerfile"
+  ]
+}

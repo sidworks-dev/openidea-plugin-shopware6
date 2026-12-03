@@ -1,0 +1,39 @@
+{
+  "Shopware extends": {
+    "prefix": "sw-extends",
+    "body": [
+      "{% sw_extends '@Storefront/storefront/${1:layout/header/header.html.twig}' %}",
+      "",
+      "$0"
+    ]
+  },
+  "Shopware block": {
+    "prefix": "sw-block",
+    "body": [
+      "{% block ${1:layout_header_logo} %}",
+      "    {{ parent() }}",
+      "    $0",
+      "{% endblock %}"
+    ]
+  },
+  "Shopware include": {
+    "prefix": "sw-include",
+    "body": "{% sw_include '@Storefront/storefront/${1:component/product/card/box.html.twig}' with { ${2:product}: ${3:product} } %}$0"
+  },
+  "Shopware translation": {
+    "prefix": "sw-trans",
+    "body": "{{ '${1:myPlugin.title}'|trans|sw_sanitize }}$0"
+  },
+  "Shopware SEO URL": {
+    "prefix": "sw-seo-url",
+    "body": "{{ seoUrl('${1:frontend.detail.page}', { productId: ${2:product.id} }) }}$0"
+  },
+  "Shopware system config": {
+    "prefix": "sw-config",
+    "body": "{{ config('${1:MyPlugin.config.example}') }}$0"
+  },
+  "Shopware theme config": {
+    "prefix": "sw-theme-config",
+    "body": "{{ theme_config('${1:sw-color-brand-primary}') }}$0"
+  }
+}

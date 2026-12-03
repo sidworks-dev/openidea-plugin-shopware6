@@ -1,0 +1,19 @@
+{
+  "Shopware config card": {
+    "prefix": "sw-config-card",
+    "body": [
+      "<card>",
+      "    <title>${1:Settings}</title>",
+      "    <input-field type=\"text\">",
+      "        <name>${2:example}</name>",
+      "        <label>${3:Example}</label>",
+      "    </input-field>",
+      "    $0",
+      "</card>"
+    ]
+  },
+  "Shopware repository service argument": {
+    "prefix": "sw-repository-argument",
+    "body": "<argument type=\"service\" id=\"${1:product}.repository\"/>$0"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "Shopware admin component": {
+    "prefix": "sw-component",
+    "body": [
+      "import template from './${1:sw-example-card}.html.twig';",
+      "",
+      "Shopware.Component.register('${1:sw-example-card}', {",
+      "    template,",
+      "    $0",
+      "});"
+    ]
+  },
+  "Shopware admin override": {
+    "prefix": "sw-override",
+    "body": [
+      "Shopware.Component.override('${1:sw-product-detail}', {",
+      "    methods: {",
+      "        ${2:onSave}() {",
+      "            this.\\$super('${2:onSave}');",
+      "            $0",
+      "        },",
+      "    },",
+      "});"
+    ]
+  },
+  "Shopware repository": {
+    "prefix": "sw-repository",
+    "body": "this.repositoryFactory.create('${1:product}')$0"
+  },
+  "Shopware admin translation": {
+    "prefix": "sw-tc",
+    "body": "this.\\$tc('${1:myPlugin.title}')$0"
+  }
+}

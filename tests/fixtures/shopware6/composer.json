@@ -1,0 +1,7 @@
+{
+  "name": "sidworks/toolbox-fixture",
+  "type": "shopware-platform-plugin",
+  "require": { "shopware/core": "^6.6 || ^6.7" },
+  "autoload": { "psr-4": { "Demo\\": "src/" } },
+  "extra": { "shopware-plugin-class": "Demo\\DemoPlugin" }
+}

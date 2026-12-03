@@ -1,0 +1,40 @@
+name: Validate and package
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Rust toolchain
+        run: rustup show active-toolchain
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: python3 -m unittest discover -s tests -v
+      - name: Install official OpenIDEA package validator
+        run: |
+          curl --fail --location --retry 3 https://github.com/l0ng-ai/openidea/releases/download/v0.1.57/openidea-plugin-linux-x86_64.gz -o /tmp/openidea-plugin.gz
+          python3 scripts/verify_cli.py /tmp/openidea-plugin.gz
+          gzip -d /tmp/openidea-plugin.gz
+          chmod +x /tmp/openidea-plugin
+          echo /tmp >> "$GITHUB_PATH"
+      - run: python3 scripts/build.py --check
+      - name: Download verified Shopware LSP and run protocol smoke test
+        run: |
+          python3 scripts/setup.py install --config-dir /tmp/shopware-openidea
+          python3 scripts/smoke_lsp.py --server /tmp/shopware-openidea/tools/shopware-lsp/0.3.61/shopware-lsp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shopware6-openidea
+          path: |
+            dist/*.oiplugin
+            dist/plugin.wasm
+          if-no-files-found: error

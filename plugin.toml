@@ -1,0 +1,80 @@
+id = "sidworks.shopware6"
+name = "Shopware 6 Toolbox"
+version = "0.1.0"
+description = "Shopware 6 and Symfony tooling powered by Shopware LSP: routes, services, snippets, extensions, safe scaffolds, Twig block overrides and live templates."
+authors = ["Sidworks"]
+homepage = "https://github.com/sidworks-dev/openidea-plugin-shopware6"
+license = "MIT"
+categories = ["frameworks"]
+engines.openidea = "^1.20"
+wasm = "dist/plugin.wasm"
+
+[capabilities]
+required = ["project.read", "lsp:shopware-lsp"]
+
+[[contributes.commands]]
+id = "status"
+title = "Shopware: Server Status and Capabilities"
+category = "Shopware"
+when = "projectOpen"
+
+[[contributes.commands]]
+id = "routes"
+title = "Shopware: Browse Routes"
+category = "Shopware"
+when = "projectOpen"
+
+[[contributes.commands]]
+id = "service"
+title = "Shopware: Locate Service"
+category = "Shopware"
+when = "projectOpen"
+
+[[contributes.commands]]
+id = "storefront-snippets"
+title = "Shopware: Browse Storefront Snippets"
+category = "Shopware"
+when = "projectOpen"
+
+[[contributes.commands]]
+id = "admin-snippets"
+title = "Shopware: Browse Administration Snippets"
+category = "Shopware"
+when = "projectOpen"
+
+[[contributes.commands]]
+id = "extensions"
+title = "Shopware: Browse Extensions"
+category = "Shopware"
+when = "projectOpen"
+
+[[contributes.commands]]
+id = "reindex"
+title = "Shopware: Rebuild Index"
+category = "Shopware"
+when = "projectOpen"
+
+[[contributes.commands]]
+id = "documentation"
+title = "Shopware: Open Documentation"
+category = "Shopware"
+
+[[contributes.providers]]
+kinds = ["code-actions"]
+languages = ["php", "twig", "xml", "yaml", "json", "javascript", "typescript", "typescriptreact", "vue", "scss"]
+
+[[contributes.snippets]]
+language = "php"
+path = "snippets/php.json"
+
+[[contributes.snippets]]
+language = "twig"
+path = "snippets/twig.json"
+
+[[contributes.snippets]]
+language = "javascript"
+path = "snippets/javascript.json"
+
+[[contributes.snippets]]
+language = "xml"
+path = "snippets/xml.json"

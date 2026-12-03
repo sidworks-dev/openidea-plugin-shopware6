@@ -1,0 +1,72 @@
+use openidea_plugin::{Error, Project};
+use serde::{Deserialize, de::DeserializeOwned};
+use serde_json::Value;
+
+pub const SERVER: &str = "shopware-lsp";
+
+pub fn request<T: DeserializeOwned>(
+    project: &Project,
+    method: &str,
+    params: Value,
+) -> Result<T, Error> {
+    let response = project
+        .language_server_request(SERVER, method, Some(&params.to_string()))
+        .map_err(|error| match error {
+            Error::NotFound(_) => Error::Failed(
+                "Shopware LSP is not running. Run scripts/setup.py install, restart OpenIDEA, trust the project and open a supported file. See README.md for setup.".into(),
+            ),
+            other => other,
+        })?;
+    serde_json::from_str(&response)
+        .map_err(|e| Error::Failed(format!("Invalid {method} response: {e}")))
+}
+
+pub fn list(project: &Project, method: &str, params: Value) -> Result<Vec<Value>, Error> {
+    // Go encodes nil result slices as null while the initial index is empty.
+    let response: Option<Vec<Value>> = request(project, method, params)?;
+    Ok(response.unwrap_or_default())
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Catalog {
+    pub protocol_version: u32,
+    pub scaffolds: Vec<Scaffold>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Scaffold {
+    pub family: String,
+    pub kind: String,
+    pub label: String,
+    pub description: String,
+    pub workflow: String,
+    pub name_placeholder: Option<String>,
+    #[serde(default)]
+    pub options: Vec<Field>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Field {
+    pub name: String,
+    pub label: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default)]
+    pub required: bool,
+    pub default: Option<Value>,
+    #[serde(default)]
+    pub choices: Vec<String>,
+}
+
+pub fn catalog(project: &Project) -> Result<Catalog, Error> {
+    let catalog: Catalog = request(project, "shopware/integration/catalog", Value::Null)?;
+    if catalog.protocol_version != 1 {
+        return Err(Error::Failed(format!(
+            "Unsupported Shopware integration protocol {} (expected 1). Update the plugin or select a compatible server.",
+            catalog.protocol_version
+        )));
+    }
+    Ok(catalog)
+}

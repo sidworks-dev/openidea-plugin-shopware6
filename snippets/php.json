@@ -1,0 +1,55 @@
+{
+  "Shopware migration": {
+    "prefix": "sw-migration",
+    "description": "Migration methods (inside a MigrationStep class)",
+    "body": [
+      "public function getCreationTimestamp(): int",
+      "{",
+      "    return ${1:1730000000};",
+      "}",
+      "",
+      "public function update(Connection \\$connection): void",
+      "{",
+      "    $0",
+      "}",
+      "",
+      "public function updateDestructive(Connection \\$connection): void",
+      "{",
+      "}"
+    ]
+  },
+  "Shopware subscriber": {
+    "prefix": "sw-subscriber",
+    "description": "Event subscriber methods (inside an EventSubscriberInterface class)",
+    "body": [
+      "public static function getSubscribedEvents(): array",
+      "{",
+      "    return [${1:ProductEvents::PRODUCT_WRITTEN_EVENT} => '${2:onProductWritten}'];",
+      "}",
+      "",
+      "public function ${2:onProductWritten}(${3:EntityWrittenEvent} \\$event): void",
+      "{",
+      "    $0",
+      "}"
+    ]
+  },
+  "Shopware DAL search": {
+    "prefix": "sw-search",
+    "description": "Search an injected DAL repository",
+    "body": [
+      "\\$criteria = new Criteria();",
+      "\\$criteria->addFilter(new EqualsFilter('${1:active}', ${2:true}));",
+      "\\$result = \\$this->${3:productRepository}->search(\\$criteria, \\$context);",
+      "$0"
+    ]
+  },
+  "Shopware deprecation": {
+    "prefix": "sw-deprecated",
+    "body": [
+      "/**",
+      " * @deprecated tag:v${1:6.7.0} - ${2:reason}",
+      " */",
+      "$0"
+    ]
+  }
+}

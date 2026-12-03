@@ -59,11 +59,13 @@ On Windows, use `py -3` if `python3` is not available.
 Then:
 
 1. Restart OpenIDEA.
-2. Open **Settings → Plugins → Install Plugin from Package File…** and select the `.oiplugin` in the bundle's `dist` folder.
+2. Open **Settings → Plugins → Install Plugin from Package File…** and select the `*-manual.oiplugin` in the bundle's `dist` folder.
 3. Review its project, language-server and editor permissions. Console execution permissions are optional.
 4. Open and trust your Shopware project, open a PHP or Twig file, and let the initial index finish.
 
-Setup downloads the pinned Shopware LSP executable for your platform and verifies its checksum. It adds the server to OpenIDEA's language definitions, which is currently required to connect a plugin to built-in PHP and Twig support. Releases from 0.2.3 are signed by Sidworks. Development builds are unsigned; OpenIDEA shows the signer and permissions before installing.
+Setup downloads the pinned Shopware LSP executable for your platform and verifies its checksum. It adds the server to OpenIDEA's language definitions, which is currently required to connect a plugin to built-in PHP and Twig support. The manual installer is unsigned and uses OpenIDEA's normal warning and permission confirmation. The separate marketplace package is signed by Sidworks and requires the publisher to be registered in OpenIDEA's marketplace.
+
+If OpenIDEA reports **unknown publisher "sidworks"**, use the `*-manual.oiplugin` download. Marketplace registration is [awaiting review](https://github.com/l0ng-ai/openidea-plugins/pull/464).
 
 Already have Shopware LSP installed? Use `python3 scripts/setup.py install --server /absolute/path/to/shopware-lsp`. Portable profiles, existing language settings and removal are covered in the [setup guide](docs/setup.md).
 
@@ -90,7 +92,7 @@ Your project's `.config/shopware/lsp.yaml` controls Shopware LSP. Base language 
 
 Each [release](https://github.com/sidworks-dev/openidea-plugin-shopware6/releases) includes the plugin, a setup bundle, checksums and readable release notes from [CHANGELOG.md](CHANGELOG.md). The plugin's **What's New** shows the same changelog.
 
-Install the new `.oiplugin` through OpenIDEA. When a release changes the language adapter or server version, run the old bundle's `scripts/setup.py uninstall`, then run setup from the new bundle and restart OpenIDEA. Original language settings are restored on removal. The community marketplace submission is pending review. Until it is listed, install updates from the release packages; after listing, OpenIDEA can offer marketplace updates.
+Install the new `*-manual.oiplugin` through OpenIDEA. When a release changes the language adapter or server version, run the old bundle's `scripts/setup.py uninstall`, then run setup from the new bundle and restart OpenIDEA. Original language settings are restored on removal. The community marketplace submission is pending review. Until it is listed, use the manual installer; after listing, OpenIDEA can offer signed marketplace updates.
 
 ## Permissions
 

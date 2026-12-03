@@ -25,11 +25,14 @@ The **Release** workflow runs the same checks as regular builds: version consist
 
 | File | Purpose |
 | --- | --- |
-| `sidworks.shopware6-x.y.z.oiplugin` | Universal WebAssembly plugin package for OpenIDEA |
+| `sidworks.shopware6-x.y.z.oiplugin` | Signed universal WebAssembly package for the marketplace |
+| `sidworks.shopware6-x.y.z-manual.oiplugin` | Unsigned package for direct installation with the normal permission prompt |
 | `shopware6-openidea-x.y.z-setup.zip` | Plugin package, Python setup script, compatibility definitions, licenses and documentation; users do not need Rust |
-| `SHA256SUMS` | SHA-256 checksums for both downloads |
+| `SHA256SUMS` | SHA-256 checksums for all three downloads |
 
-GitHub release notes come directly from that version's changelog section. OpenIDEA's plugin **What's New** reads the packaged changelog. Source archives are attached by GitHub itself. From 0.2.3, the release job signs the package with the Sidworks Ed25519 key, verifies it against `marketplace/sidworks.pub` using the official OpenIDEA indexer, replaces the package inside the setup bundle, and recalculates both checksums. Regular CI artifacts remain unsigned.
+GitHub release notes come directly from that version's changelog section. OpenIDEA's plugin **What's New** reads the packaged changelog. Source archives are attached by GitHub itself. The release job signs the marketplace package with the Sidworks Ed25519 key and verifies it against `marketplace/sidworks.pub` using the official OpenIDEA indexer. From 0.2.4, it preserves a separate unsigned manual installer and includes only that installer in the setup bundle. All three downloads receive checksums. Regular CI artifacts remain unsigned.
+
+OpenIDEA refuses signed packages whose publisher is absent from its marketplace index, even when the signature itself is valid. Until registry approval, direct installation uses the manual package. After approval, the signed package supports marketplace installation and updates.
 
 Every push to `main` and every pull request also builds these files and uploads them as a **shopware6-openidea** workflow artifact for 14 days. Development artifacts do not create releases or change the changelog automatically.
 

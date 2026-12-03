@@ -4,6 +4,14 @@ All notable changes to Shopware 6 OpenIDEA Plugin. Newest first; GitHub releases
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-03
+
+### Fixed
+
+- Provide a dedicated unsigned `-manual.oiplugin` installer for direct installation while the Sidworks marketplace registration is awaiting approval. This avoids OpenIDEA refusing a signed package from an unknown publisher.
+- Include only the manual installer in the setup bundle and point setup instructions to it. Keep the separately signed package for marketplace distribution.
+- Validate that release signing preserves the manual installer and that the setup bundle contains the correct package.
+
 ## [0.2.3] - 2026-12-03
 
 ### Added

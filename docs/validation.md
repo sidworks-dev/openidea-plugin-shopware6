@@ -7,14 +7,16 @@ Validated on 2026-12-03, macOS arm64, Rust 1.94.0.
 | `cargo fmt --check` | Pass |
 | `cargo clippy --locked --all-targets -- -D warnings` | Pass |
 | `cargo test --locked` | 40 tests passed |
-| `python3 -m unittest discover -s tests -v` | 28 tests passed, including versioning, changelog extraction, atomic release pushes, signing safeguards and release-package checks |
+| `python3 -m unittest discover -s tests -v` | 30 tests passed, including versioning, changelog extraction, atomic release pushes, signing safeguards and manual-package checks |
 | `python3 scripts/build.py` | WASI Preview 2 component and unsigned `.oiplugin` built |
 | Official OpenIDEA 0.1.57 CLI, plugin API 1.20 | Folder and packaged plugin accepted |
 | Default setup download into isolated configuration directory | Pinned archive downloaded, SHA-256 verified, 14 language definitions registered; doctor passed |
 | Setup with a custom executable and subsequent removal | Passed in isolated configuration directory |
 | Extracted release setup bundle | Checksums verified; standalone install, doctor and removal passed without Rust |
 | Real Shopware LSP 0.3.61 protocol smoke test | Passed |
-| Sidworks release signing with the official CLI | Signed package accepted; official indexer verified the Ed25519 signature against the committed public key; setup bundle contains the same signed package |
+| Sidworks release signing with the official CLI | Official indexer verified the Ed25519 signature against the committed public key. From 0.2.4, the setup bundle contains the separately validated unsigned manual installer |
+
+Package validation and indexing do not establish that a publisher is trusted by an installed IDE. The 0.2.3 signed package was rejected during desktop installation because registry approval was still pending. The 0.2.4 release provides a separate unsigned manual package for that installation path and retains the signed marketplace package.
 
 The official Linux x64 CLI was run in a Debian container on the macOS host. Its release-asset SHA-256 was verified before execution. It accepted 19 commands, 12 menus and one provider for code actions and completion. Global file templates and snippet contributions have been replaced with scoped generators and completion. Required capabilities are events, project/server access and editor read/write; PHP/DDEV execution is optional.
 
@@ -25,6 +27,8 @@ The actual Shopware LSP test verified integration protocol 1 and its catalog of 
 SDK-host regressions reproduce an action without invoking-window context, choose the correct document project with multiple tabs, preserve unsaved text/CRLF, test cancellation/stale source, compose a usable Administration module, insert/extract translations and check DDEV/PHP arguments and denied permission recovery. The 0.2.1 regressions also cover resolution without diff tabs, prepared native actions, collisions after preview, metadata detection and suppression of actions/completion in other projects. They do not execute Shopware console tasks. The earlier setup/standalone-bundle checks above remain applicable: the language adapter and server version are unchanged in 0.2.1.
 
 ## OpenIDEA desktop checks
+
+The 0.2.4 `-manual.oiplugin` was selected through OpenIDEA's native package chooser and installed successfully in the running IDE. The active version is 0.2.4 and its installed component matches the build. No publisher keys or marketplace settings were changed to perform the installation.
 
 The 0.2.2 package was installed through OpenIDEA's normal package chooser and permission dialog; its installed component matches the local build. Project-tree checks in the running application passed:
 

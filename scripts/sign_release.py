@@ -31,6 +31,7 @@ def sign(distribution, key, cli="openidea-plugin", root=ROOT):
     version, manifest = metadata(root)
     public = (root / "marketplace/sidworks.pub").read_text().strip()
     package = distribution / f"{manifest['id']}-{version}.oiplugin"
+    manual = distribution / f"{manifest['id']}-{version}-manual.oiplugin"
     setup = distribution / f"shopware6-openidea-{version}-setup.zip"
     verified = set()
     for line in (distribution / "SHA256SUMS").read_text().splitlines():
@@ -38,8 +39,18 @@ def sign(distribution, key, cli="openidea-plugin", root=ROOT):
         if name in verified or Path(name).name != name or hashlib.sha256((distribution / name).read_bytes()).hexdigest() != expected:
             raise ValueError("Release artifact checksum mismatch")
         verified.add(name)
-    if verified != {package.name, setup.name}:
-        raise ValueError("Release checksums must cover exactly the plugin and setup bundle")
+    if verified != {package.name, manual.name, setup.name}:
+        raise ValueError("Release checksums must cover exactly the marketplace, manual and setup packages")
+    if package.read_bytes() != manual.read_bytes():
+        raise ValueError("Signing expects matching unsigned CI packages")
+    with zipfile.ZipFile(manual) as bundle:
+        if "SIGNATURE.json" in bundle.namelist():
+            raise ValueError("Manual installation package must be unsigned")
+    with zipfile.ZipFile(setup) as bundle:
+        nested_manual = f"shopware6-openidea-{version}/dist/{manual.name}"
+        installers = {name for name in bundle.namelist() if name.endswith(".oiplugin")}
+        if installers != {nested_manual} or bundle.read(nested_manual) != manual.read_bytes():
+            raise ValueError("Setup bundle must contain exactly the unsigned manual package")
     with tempfile.TemporaryDirectory(prefix="openidea-sign-") as temporary:
         staging = Path(temporary)
         files = extract(package, staging / "package")
@@ -73,19 +84,11 @@ def sign(distribution, key, cli="openidea-plugin", root=ROOT):
         # This checks both the cryptographic signature and publisher ownership,
         # using only the public key committed in the source repository.
         subprocess.run([cli, "index", str(trust)], check=True)
-        setup_files = extract(setup, staging / "setup")
-        nested_package = f"shopware6-openidea-{version}/dist/{package.name}"
-        if nested_package not in setup_files:
-            raise ValueError("Setup bundle does not contain its plugin package")
-        setup_files[nested_package] = signed_package
-        signed_setup = staging / setup.name
-        archive(signed_setup, setup_files)
         shutil.copyfile(signed_package, package)
-        shutil.copyfile(signed_setup, setup)
     (distribution / "SHA256SUMS").write_text("".join(
-        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n" for path in [package, setup]
+        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n" for path in [package, manual, setup]
     ))
-    print(f"Signed {manifest['id']} {version}; setup bundle and checksums updated")
+    print(f"Signed {manifest['id']} {version}; manual installer and setup bundle verified; checksums updated")
 
 
 def main():

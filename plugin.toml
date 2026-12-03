@@ -1,6 +1,6 @@
 id = "sidworks.shopware6"
 name = "Shopware 6 OpenIDEA Plugin"
-version = "0.2.3"
+version = "0.2.4"
 description = "Shopware 6 development in OpenIDEA: Twig inheritance, translations, Administration modules, scaffolds, console tasks and Symfony intelligence powered by Shopware LSP."
 authors = ["Sidworks"]
 homepage = "https://github.com/sidworks-dev/openidea-plugin-shopware6"

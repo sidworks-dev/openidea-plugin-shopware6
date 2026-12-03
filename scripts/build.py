@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a reproducible unsigned .oiplugin; optionally validate with the official CLI."""
+"""Build reproducible marketplace and manual packages; optionally validate with the official CLI."""
 import argparse
 import hashlib
 import json
@@ -32,17 +32,20 @@ def main():
     files.extend(template["path"] for template in manifest["contributes"].get("fileTemplates", []))
     package = distribution / f"{manifest['id']}-{manifest['version']}.oiplugin"
     archive(package, {path: ROOT / path for path in files})
+    manual = distribution / f"{manifest['id']}-{manifest['version']}-manual.oiplugin"
+    shutil.copyfile(package, manual)
     if args.check:
-        subprocess.run(["openidea-plugin", "check", str(package)], cwd=ROOT, check=True)
+        subprocess.run(["openidea-plugin", "check", str(manual)], cwd=ROOT, check=True)
     setup_bundle = distribution / f"shopware6-openidea-{version}-setup.zip"
     setup_files = [ROOT / path for path in ["plugin.toml", "VERSION", "README.md", "CHANGELOG.md", "LICENSE", "NOTICE", "scripts/setup.py", ".github/assets/readme/sidworks-logo.png"]]
     setup_files += [path for directory in ["compat", "docs"] for path in (ROOT / directory).rglob("*") if path.is_file()]
-    setup_files.append(package)
+    setup_files.append(manual)
     prefix = f"shopware6-openidea-{version}/"
     archive(setup_bundle, {prefix + path.relative_to(ROOT).as_posix(): path for path in setup_files})
-    checksums = "".join(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n" for path in [package, setup_bundle])
+    checksums = "".join(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n" for path in [package, manual, setup_bundle])
     (distribution / "SHA256SUMS").write_text(checksums)
     print(package)
+    print(manual)
     print(setup_bundle)
 
 

@@ -1,5 +1,7 @@
 # Setup and language-server integration
 
+For direct installation, select the `*-manual.oiplugin` package from the release or setup bundle. It is unsigned, so OpenIDEA asks you to review its permissions. The separately signed marketplace package can be refused as **unknown publisher "sidworks"** until the publisher registration is approved. No trust-store or marketplace configuration changes are needed for the manual installer.
+
 OpenIDEA's current plugin API allows adding new languages, but does not let a plugin attach a language server to existing built-in languages. Declaring a second PHP/Twig language would be ignored by the host.
 
 The installer adds a `shopware-lsp` server entry to user language definitions for PHP, Twig, XML, YAML, JSON, HTML, JavaScript/JSX, TypeScript/TSX, Vue, SCSS, dotenv and Dockerfile. Existing definitions are extended; when absent, it starts from the complete OpenIDEA 0.1.57 definition, preserving syntax highlighting, other language servers, formatters and the PHP debugger.

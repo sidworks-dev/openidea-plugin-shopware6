@@ -91,6 +91,7 @@ jobs:
           if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$RELEASE_TAG" \
             "dist/sidworks.shopware6-$version.oiplugin" \
+            "dist/sidworks.shopware6-$version-manual.oiplugin" \
             "dist/shopware6-openidea-$version-setup.zip" \
             dist/SHA256SUMS \
             --verify-tag --title "Shopware 6 OpenIDEA Plugin $version" \

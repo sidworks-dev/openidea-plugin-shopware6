@@ -1,5 +1,9 @@
 mod edits;
+mod module_scaffold;
+mod project_tools;
 mod protocol;
+mod snippets;
+mod twig;
 
 use openidea_plugin::{
     ContentTab, Error, FileDiff, Invocation, NotificationLevel, PickItem, Plugin, Project, Range,
@@ -25,10 +29,58 @@ impl Plugin for Shopware {
             host::open_url("https://github.com/sidworks-dev/openidea-plugin-shopware6#readme")?;
             return Ok(None);
         }
+        if id == "tools" {
+            let selected = tools_menu(invocation)?;
+            return self.run_command(&selected, invocation, None);
+        }
         let project = invocation
             .project()
             .ok_or("Open a Shopware or Symfony project first")?;
         match id {
+            "project-overview" => project_tools::overview(&project)?,
+            "console" => project_tools::console(&project)?,
+            "find-template" => {
+                protocol::catalog(&project)?;
+                twig::find_template(&project, None)?;
+            }
+            "parent-blocks" | "add-parent" | "open-parent" | "compare-block"
+            | "insert-translation" => {
+                let editor = invocation
+                    .editor()
+                    .ok_or("Open a project file to use this editor action.")?;
+                let snapshot = editor.document()?;
+                let doc = Document {
+                    path: editor.path(),
+                    language: editor.language(),
+                    version: snapshot.version,
+                    text: snapshot.text,
+                };
+                let selection = editor.selections()?.first().copied().unwrap_or_default();
+                protocol::catalog(&project)?;
+                match id {
+                    "open-parent" => twig::open_parent(&project, &doc)?,
+                    "compare-block" => twig::compare_block(&project, &doc, selection.start.line)?,
+                    _ => {
+                        let action = match id {
+                            "parent-blocks" => twig::parent_blocks(&project, &doc)?,
+                            "add-parent" => twig::add_parent(&project, &doc)?,
+                            _ => snippets::insert(&project, &doc, selection)?,
+                        };
+                        preview(&project, &action)?;
+                        let changes = action
+                            .edits
+                            .iter()
+                            .find(|(path, _)| path == &doc.path)
+                            .ok_or("No edits returned for this editor.")?;
+                        editor.apply_edits(doc.version, &changes.1)?;
+                        host::open_location(
+                            &doc.path,
+                            changes.1.first().map_or(0, |edit| edit.range.start.line),
+                            0,
+                        )?;
+                    }
+                }
+            }
             "status" => {
                 let catalog = protocol::catalog(&project)?;
                 host::notify(
@@ -251,11 +303,50 @@ impl FileActions for Shopware {
             data: Some("scaffold".into()),
             ..Default::default()
         }];
+        actions.push(FileAction {
+            title: "Shopware: New Administration Module…".into(),
+            kind: Some("refactor.rewrite".into()),
+            data: Some("scaffold:admin-module".into()),
+            ..Default::default()
+        });
+        if twig::storefront(doc) {
+            let (title, id) = if twig::has_parent(&doc.text) {
+                ("Shopware: Override Parent Twig Blocks…", "parent-blocks")
+            } else {
+                ("Shopware: Add Parent Twig Template…", "add-parent")
+            };
+            actions.insert(
+                0,
+                FileAction {
+                    title: title.into(),
+                    kind: Some("refactor.rewrite".into()),
+                    data: Some(id.into()),
+                    ..Default::default()
+                },
+            );
+        }
+        if ["twig", "javascript", "typescript", "vue"].contains(&doc.language.as_str()) {
+            actions.push(FileAction {
+                title: "Shopware: Insert Translation…".into(),
+                kind: Some("refactor.rewrite".into()),
+                data: Some(snippets::action_data("insert-translation", selection)),
+                ..Default::default()
+            });
+            if doc.path.replace('\\', "/").contains("/Resources/") {
+                actions.push(FileAction {
+                    title: if selection.start == selection.end {
+                        "Shopware: Create Translation…".into()
+                    } else {
+                        "Shopware: Extract Selection to Translation…".into()
+                    },
+                    kind: Some("refactor.extract".into()),
+                    data: Some(snippets::action_data("create-translation", selection)),
+                    ..Default::default()
+                });
+            }
+        }
         if doc.language == "twig"
-            && doc
-                .path
-                .replace('\\', "/")
-                .contains("/Resources/views/storefront/")
+            && (twig::storefront(doc) || snippets::administration(doc))
             && let Some(block) = block_at(&doc.text, selection.start.line)
         {
             actions.push(FileAction {
@@ -264,6 +355,14 @@ impl FileActions for Shopware {
                 data: Some(format!("block:{block}")),
                 ..Default::default()
             });
+            if doc.text.contains("shopware-block:") {
+                actions.push(FileAction {
+                    title: format!("Shopware: Compare upstream versions of '{block}'…"),
+                    kind: Some("refactor.rewrite".into()),
+                    data: Some(format!("compare-block:{}", selection.start.line)),
+                    ..Default::default()
+                });
+            }
         }
         actions
     }
@@ -273,10 +372,40 @@ impl FileActions for Shopware {
         doc: &Document,
         action: FileAction,
     ) -> Result<FileAction, Error> {
-        let project = host::invoking_project().ok_or("Open a project first")?;
+        // The host can resolve a file action without an invoking window. Locate
+        // the project from its document, which also works across project tabs.
+        let project = document_project(doc)?;
         let catalog = protocol::catalog(&project)?;
         let response = match action.data.as_deref() {
             Some("scaffold") => scaffold(&project, doc, catalog)?,
+            Some("scaffold:admin-module") => {
+                scaffold_selected(&project, doc, catalog, Some("admin-module"))?
+            }
+            Some("parent-blocks" | "add-parent") => {
+                let resolved = twig::create_action(doc, action.data.as_deref().unwrap())?;
+                preview(&project, &resolved)?;
+                return Ok(resolved);
+            }
+            Some(data) if data.starts_with('{') => {
+                let (kind, selection) = snippets::range_from_data(data)?;
+                let resolved = match kind.as_str() {
+                    "insert-translation" => snippets::insert(&project, doc, selection)?,
+                    "create-translation" => snippets::create(&project, doc, selection)?,
+                    _ => return Err(Error::Invalid("Unknown translation action".into())),
+                };
+                preview(&project, &resolved)?;
+                return Ok(resolved);
+            }
+            Some(data) if data.starts_with("compare-block:") => {
+                let line = data[14..]
+                    .parse()
+                    .map_err(|_| Error::Invalid("Invalid block location".into()))?;
+                twig::compare_block(&project, doc, line)?;
+                return Ok(FileAction {
+                    title: action.title,
+                    ..Default::default()
+                });
+            }
             Some(data) if data.starts_with("block:") => extend_block(&project, doc, &data[6..])?,
             _ => return Err(Error::Invalid("Unknown Shopware action".into())),
         };
@@ -284,6 +413,16 @@ impl FileActions for Shopware {
         preview(&project, &edit)?;
         Ok(edit)
     }
+}
+
+fn document_project(doc: &Document) -> Result<Project, Error> {
+    host::project_of(&doc.path)
+        .or_else(host::invoking_project)
+        .ok_or_else(|| {
+            Error::Failed(
+                "Open the project containing this file, then try the Shopware action again.".into(),
+            )
+        })
 }
 
 fn block_at(source: &str, line: u32) -> Option<String> {
@@ -300,6 +439,15 @@ fn block_at(source: &str, line: u32) -> Option<String> {
 }
 
 fn scaffold(project: &Project, doc: &Document, catalog: protocol::Catalog) -> Result<Value, Error> {
+    scaffold_selected(project, doc, catalog, None)
+}
+
+fn scaffold_selected(
+    project: &Project,
+    doc: &Document,
+    catalog: protocol::Catalog,
+    kind: Option<&str>,
+) -> Result<Value, Error> {
     let scaffolds: Vec<_> = catalog
         .scaffolds
         .iter()
@@ -313,21 +461,42 @@ fn scaffold(project: &Project, doc: &Document, catalog: protocol::Catalog) -> Re
                 .description(&s.description)
         })
         .collect();
-    let key = host::pick("New Shopware / Symfony file", &items)?.ok_or(Error::Cancelled)?;
-    let selected = scaffolds
-        .get(
-            key.parse::<usize>()
-                .map_err(|_| Error::Invalid("Invalid scaffold".into()))?,
-        )
-        .ok_or("Invalid scaffold")?;
-    let default_directory = doc
+    let selected = if let Some(kind) = kind {
+        scaffolds
+            .iter()
+            .find(|s| s.family == "shopware" && s.kind == kind)
+            .copied()
+            .ok_or("This server does not offer the requested scaffold. Update Shopware LSP.")?
+    } else {
+        let key = host::pick("New Shopware / Symfony file", &items)?.ok_or(Error::Cancelled)?;
+        *scaffolds
+            .get(
+                key.parse::<usize>()
+                    .map_err(|_| Error::Invalid("Invalid scaffold".into()))?,
+            )
+            .ok_or("Invalid scaffold")?
+    };
+    let mut default_directory = doc
         .path
         .rsplit_once(['/', '\\'])
         .map(|(p, _)| p)
-        .unwrap_or("");
+        .unwrap_or("")
+        .to_owned();
+    if selected.kind == "admin-module"
+        && let Some((plugin_src, _)) = doc.path.replace('\\', "/").split_once("/Resources/")
+    {
+        let admin_src = format!("{plugin_src}/Resources/app/administration/src");
+        if project.exists(&admin_src)? {
+            default_directory = admin_src;
+        }
+    }
     let directory = host::input(
-        "Existing target directory (absolute path)",
-        Some(default_directory),
+        if selected.kind == "admin-module" {
+            "Administration source directory (absolute path to Resources/app/administration/src)"
+        } else {
+            "Existing target directory (absolute path)"
+        },
+        Some(&default_directory),
     )?
     .ok_or(Error::Cancelled)?;
     let directory_uri = edits::file_uri(&directory)?;
@@ -348,7 +517,12 @@ fn scaffold(project: &Project, doc: &Document, catalog: protocol::Catalog) -> Re
         "symfony" => "shopware/symfony/scaffold/create",
         _ => return Err(Error::Invalid("Unknown scaffold family".into())),
     };
-    protocol::request(project, method, params)
+    let response = protocol::request(project, method, params.clone())?;
+    if selected.family == "shopware" && selected.kind == "admin-module" {
+        module_scaffold::complete(project, &params, response)
+    } else {
+        Ok(response)
+    }
 }
 
 fn prompt_field(field: &protocol::Field) -> Result<Option<Value>, Error> {
@@ -433,9 +607,55 @@ fn extend_block(project: &Project, doc: &Document, block: &str) -> Result<Value,
         .ok_or("Invalid extension")?;
     protocol::request(
         project,
-        "shopware/twig/extendBlock",
+        if snippets::administration(doc) {
+            "shopware/admin/twig/override"
+        } else {
+            "shopware/twig/extendBlock"
+        },
         json!({"textUri": edits::file_uri(&doc.path)?, "blockName": block, "extension": field(extension,"Name")}),
     )
+}
+
+fn tools_menu(invocation: &Invocation) -> Result<String, Error> {
+    let mut items = Vec::new();
+    if let Some(editor) = invocation.editor() {
+        if editor.language() == "twig" {
+            let source = editor.document()?.text;
+            if twig::has_parent(&source) {
+                items.push(PickItem::new(
+                    "parent-blocks",
+                    "Override parent Twig blocks…",
+                ));
+                items.push(PickItem::new("open-parent", "Open parent Twig template…"));
+            } else {
+                items.push(PickItem::new("add-parent", "Add parent Twig template…"));
+            }
+            items.push(
+                PickItem::new("compare-block", "Compare versioned Twig block…")
+                    .description("Place the caret on a block declaration with version metadata"),
+            );
+        }
+        if ["twig", "javascript", "typescript", "vue", "php"].contains(&editor.language().as_str())
+        {
+            items.push(PickItem::new("insert-translation", "Insert translation…"));
+        }
+    }
+    for (id, label) in [
+        ("find-template", "Find Twig template…"),
+        ("routes", "Browse routes…"),
+        ("service", "Locate service…"),
+        ("storefront-snippets", "Browse Storefront snippets…"),
+        ("admin-snippets", "Browse Administration snippets…"),
+        ("extensions", "Browse extensions…"),
+        ("console", "Run console task…"),
+        ("project-overview", "Project overview"),
+        ("status", "Server connection status"),
+        ("reindex", "Rebuild index"),
+        ("documentation", "Documentation"),
+    ] {
+        items.push(PickItem::new(id, label));
+    }
+    host::pick("Shopware tools", &items)?.ok_or(Error::Cancelled)
 }
 
 fn preview(project: &Project, action: &FileAction) -> Result<(), Error> {
@@ -514,3 +734,5 @@ register_plugin!(Shopware, file_actions);
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod workflow_tests;

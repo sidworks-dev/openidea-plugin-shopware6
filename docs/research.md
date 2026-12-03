@@ -20,14 +20,18 @@ Research date: 2026-12-03. Repositories were read directly, including the host's
 | Inlays, code lenses, rename and refactoring | Standard LSP where supported | No claim that every PhpStorm surface exists |
 | Routes, services, snippets, extension browsers | Rust commands with native pickers | Implemented |
 | New Shopware/Symfony files | Server catalog → prompts → diff → native FileAction | All available `workspace-edit` scaffolds; 22 in tested binary |
-| Extend Storefront Twig block | Server `shopware/twig/extendBlock` → native FileAction | Implemented on declaration lines |
+| Extend Storefront / Administration Twig block | Server override requests → native FileAction | Implemented on declaration lines |
+| Parent blocks in empty child templates | Server candidates/generation with unsaved source | Multiple-block picker, native preview and undo |
+| Administration module | Compose server module and index-component generators | Locale/menu registration and entry-point import in one action |
 | Live templates | Declarative OpenIDEA snippets | PHP, Twig, JS and XML |
 | DAL entity designer | Typed entity-schema workflow and dedicated UI needed | Not implemented |
 | New-project installer | PhpStorm-specific project wizard | Not implemented |
-| Custom snippet extraction, Administration override dialogs, block diff | Exact editor client-command implementations needed | Not advertised |
+| Translation insertion/extraction, core block history | Direct server requests and native editor surfaces | Implemented; unsupported versioned JSON edits rejected |
+| Administration method override, event-class intention | Exact contextual client workflows needed | Not implemented; general component/subscriber generators available |
+| Environment and console tasks | Native content tab and permission-gated terminal | DDEV or local PHP; explicit user-selected execution |
 | Debugging, terminal, Git, base PHP/JS editing | Existing OpenIDEA functionality | Not reimplemented here |
 
-The chosen boundary follows Shopware's current integration design: the Go server owns framework knowledge. Rust is a thin editor adapter. There is no independent Shopware parser, workspace index or generator implementation in this repository.
+The Go server owns framework parsing, indexing and generation. Rust supplies editor workflows and composes generated artifacts where necessary, including a complete module rather than an unresolved component reference. There is no independent workspace index or Shopware parser. See the [official documentation comparison](shopware-coverage.md).
 
 ## Host constraints that affect the design
 
@@ -38,6 +42,7 @@ The chosen boundary follows Shopware's current integration design: the Go server
 5. **Editor providers have a short deadline.** Action discovery is local and does not query the server. Catalog requests, dialogs and edit generation happen when the user resolves a selected action, under the longer command budget.
 6. **Native FileAction is atomic and undoable.** Its create operation supports fail-if-existing semantics, and its edits use UTF-16 ranges. The adapter validates local URIs, root containment, resource operations, duplicate targets, ranges and version representability before previewing. The host enforces real filesystem containment and applies the whole edit as one transaction. FileAction cannot retain server document versions, so those edits are rejected.
 7. **Server-issued client commands are distinct from LSP execute commands.** OpenIDEA plugin actions are namespaced; a manifest action is not automatically an implementation of `shopware.twig.extendBlock`. Initializing with an empty supported-command list makes the server hide unsupported command-backed presentations. Direct custom requests power the explicitly implemented workflows.
+8. **File-action resolution may lack window invocation context.** The host invokes resolution without a project-bound window. Resolve the project with `host::project_of(document.path)`, falling back to invocation context. SDK mocks with a default root previously hid this issue; regression tests now remove the invoking root and test multiple projects.
 
 ## Validation and release approach
 

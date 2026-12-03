@@ -1,7 +1,7 @@
 id = "sidworks.shopware6"
-name = "Shopware 6 Toolbox"
-version = "0.1.0"
-description = "Shopware 6 and Symfony tooling powered by Shopware LSP: routes, services, snippets, extensions, safe scaffolds, Twig block overrides and live templates."
+name = "Shopware 6 OpenIDEA Plugin"
+version = "0.2.0"
+description = "Shopware 6 development in OpenIDEA: Twig inheritance, translations, Administration modules, scaffolds, console tasks and Symfony intelligence powered by Shopware LSP."
 authors = ["Sidworks"]
 homepage = "https://github.com/sidworks-dev/openidea-plugin-shopware6"
 license = "MIT"
@@ -11,7 +11,102 @@ engines.openidea = "^1.20"
 wasm = "dist/plugin.wasm"
 
 [capabilities]
-required = ["project.read", "lsp:shopware-lsp"]
+required = ["project.read", "lsp:shopware-lsp", "editor.read", "editor.write"]
+optional = ["process:ddev", "process:php"]
+
+[[contributes.commands]]
+id = "tools"
+title = "Shopware: Tools…"
+category = "Shopware"
+when = "projectOpen"
+
+[[contributes.commands]]
+id = "project-overview"
+title = "Shopware: Project Overview"
+category = "Shopware"
+when = "projectOpen"
+
+[[contributes.commands]]
+id = "console"
+title = "Shopware: Run Console Task…"
+category = "Shopware"
+when = "projectOpen"
+
+[[contributes.commands]]
+id = "parent-blocks"
+title = "Shopware: Override Parent Twig Blocks…"
+category = "Shopware"
+when = "projectOpen && editorLangId == twig"
+
+[[contributes.commands]]
+id = "add-parent"
+title = "Shopware: Add Parent Twig Template…"
+category = "Shopware"
+when = "projectOpen && editorLangId == twig"
+
+[[contributes.commands]]
+id = "open-parent"
+title = "Shopware: Open Parent Twig Template…"
+category = "Shopware"
+when = "projectOpen && editorLangId == twig"
+
+[[contributes.commands]]
+id = "find-template"
+title = "Shopware: Find Twig Template…"
+category = "Shopware"
+when = "projectOpen"
+
+[[contributes.commands]]
+id = "compare-block"
+title = "Shopware: Compare Versioned Twig Block…"
+category = "Shopware"
+when = "projectOpen && editorLangId == twig"
+
+[[contributes.commands]]
+id = "insert-translation"
+title = "Shopware: Insert Translation…"
+category = "Shopware"
+when = "projectOpen && editorFocus"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "tools"
+submenu = "Shopware"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "parent-blocks"
+submenu = "Shopware"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "open-parent"
+submenu = "Shopware"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "insert-translation"
+submenu = "Shopware"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "find-template"
+submenu = "Shopware"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "project-overview"
+submenu = "Shopware"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "project-overview"
+submenu = "Shopware"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "console"
+submenu = "Shopware"
 
 [[contributes.commands]]
 id = "status"
@@ -79,3 +174,23 @@ path = "snippets/javascript.json"
 [[contributes.snippets]]
 language = "xml"
 path = "snippets/xml.json"
+
+[[contributes.fileTemplates]]
+id = "shopware-config"
+name = "Shopware: System Configuration"
+fileName = "config.xml"
+path = "templates/config.xml"
+
+[[contributes.fileTemplates]]
+id = "shopware-twig-override"
+name = "Shopware: Storefront Twig Override"
+extension = "html.twig"
+path = "templates/override.html.twig"
+variables = [{ name = "PARENT_TEMPLATE", prompt = "Parent template, for example @Storefront/storefront/base.html.twig" }]
+
+[[contributes.fileTemplates]]
+id = "shopware-changelog"
+name = "Shopware: Changelog Entry"
+extension = "md"
+path = "templates/changelog.md"
+variables = [{ name = "VERSION", prompt = "Version, for example 1.0.0" }]

@@ -1,0 +1,5 @@
+# $VERSION$
+
+## Added
+
+- $END$

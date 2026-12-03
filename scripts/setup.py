@@ -112,7 +112,7 @@ command = {json.dumps(str(executable), ensure_ascii=False)}
 args = []
 root-markers = [".config/shopware/lsp.yaml", "composer.json", "manifest.xml", "config/bundles.php"]
 require-root-marker = true
-install-hint = "Run the Shopware 6 Toolbox scripts/setup.py install command"
+install-hint = "Run the Shopware 6 OpenIDEA Plugin scripts/setup.py install command"
 
 [language-servers.initialization-options]
 allowUnsupportedProject = false

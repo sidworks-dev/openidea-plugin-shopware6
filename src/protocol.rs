@@ -17,7 +17,14 @@ pub fn request<T: DeserializeOwned>(
             ),
             other => other,
         })?;
-    serde_json::from_str(&response)
+    let value: Value = serde_json::from_str(&response)
+        .map_err(|e| Error::Failed(format!("Invalid {method} response: {e}")))?;
+    if value.get("code").is_some()
+        && let Some(message) = value["message"].as_str()
+    {
+        return Err(Error::Failed(message.into()));
+    }
+    serde_json::from_value(value)
         .map_err(|e| Error::Failed(format!("Invalid {method} response: {e}")))
 }
 

@@ -64,5 +64,5 @@ jobs:
             "dist/sidworks.shopware6-$version.oiplugin" \
             "dist/shopware6-openidea-$version-setup.zip" \
             dist/SHA256SUMS \
-            --verify-tag --title "Shopware 6 Toolbox $version" \
+            --verify-tag --title "Shopware 6 OpenIDEA Plugin $version" \
             --notes-file /tmp/release-notes.md "${flags[@]}"

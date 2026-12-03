@@ -188,8 +188,16 @@ fn provider_listing_never_queries_the_server() {
         version: 1,
     };
     let actions = Shopware.file_actions(&doc, Range::default());
-    assert_eq!(actions.len(), 2);
-    assert_eq!(actions[1].data.as_deref(), Some("block:page_demo"));
+    assert!(
+        actions
+            .iter()
+            .any(|a| a.data.as_deref() == Some("block:page_demo"))
+    );
+    assert!(
+        actions
+            .iter()
+            .any(|a| a.data.as_deref() == Some("add-parent"))
+    );
     assert!(mock.language_server_requests().is_empty());
 }
 

@@ -1,8 +1,33 @@
 # Changelog
 
-All notable changes to Shopware 6 Toolbox for OpenIDEA. Newest first; GitHub releases and the plugin's What's New use these notes.
+All notable changes to Shopware 6 OpenIDEA Plugin. Newest first; GitHub releases and the plugin's What's New use these notes.
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-03
+
+### Added
+
+- Shopware editor context menu, Tools picker and 17 Find Action commands for everyday development.
+- Select and override multiple parent Twig blocks, including in an empty template containing only `sw_extends`; uses unsaved source and preserves line endings.
+- Choose, add, find and open parent Twig templates; compare historical and current upstream versions of versioned core blocks.
+- Insert indexed translations, or extract template text and complete JavaScript string literals into locale JSON files in one reviewed action. Existing translations require confirmation.
+- Dedicated New Administration Module action: module registration, index component, Twig/SCSS assets, locale registration, navigation and main.js import, generated together with one undo step.
+- Administration Twig block overrides alongside Storefront overrides.
+- DDEV-aware console tasks for plugin discovery, cache clearing, theme compilation, indexes, routes and services, with custom commands and argument prompts.
+- Read-only project overview with installed Shopware versions, dependency/configuration checks and language-server status.
+- Native New File templates for system configuration, Storefront overrides and changelog entries.
+- Feature coverage comparison against the official Shopware documentation and a practical acceptance checklist.
+
+### Fixed
+
+- Resolve the project from the action's document, fixing “Open a project first” when OpenIDEA resolves an action without an invoking window or when multiple projects are open.
+- Display server-side errors as useful messages before attempting to interpret generated edits.
+
+### Changed
+
+- Rename the product to Shopware 6 OpenIDEA Plugin; retain the plugin ID so existing installations can update.
+- Editor commands require `editor.read` and `editor.write`. Console tasks use optional `process:ddev` or `process:php` permission; no console task runs during installation.
 
 ## [0.1.0] - 2026-12-03
 

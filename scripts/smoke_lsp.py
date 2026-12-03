@@ -90,7 +90,10 @@ def run(server):
         shutil.copytree(ROOT / "tests/fixtures/shopware6", root)
         upstream = root / "vendor/shopware/storefront/Resources/views/storefront/layout/header.html.twig"
         upstream.parent.mkdir(parents=True)
-        upstream.write_text("{% block header_demo %}Original header{% endblock %}\n")
+        upstream.write_text("{% block header_demo %}Original header{% block header_inner %}Inner{% endblock %}{% endblock %}\n")
+        child = root / "src/Resources/views/storefront/page/child.html.twig"
+        child_source = "{% sw_extends '@Storefront/storefront/layout/header.html.twig' %}\n\n"
+        child.write_text(child_source)
         client = Client(server, root, stderr)
         try:
             result = client.request("initialize", {
@@ -134,10 +137,42 @@ def run(server):
             scaffold = client.request("shopware/scaffold/create", {"kind": "system-config", "directoryUri": (root / "src/Resources/config").as_uri(), "name": "configuration"})
             assert scaffold.get("edit"), scaffold
             assert not (root / "src/Resources/config/config.xml").exists(), "Scaffold must only return a preview edit"
+            admin_directory = root / "src/Resources/app/administration/src"
+            admin_directory.mkdir(parents=True, exist_ok=True)
+            module = client.request("shopware/scaffold/create", {"kind": "admin-module", "directoryUri": admin_directory.as_uri(), "name": "sid-demo"})
+            module_changes = module["edit"]["documentChanges"]
+            assert any("Module.register('sid-demo'" in edit.get("newText", "") for change in module_changes for edit in change.get("edits", [])), module
+            assert any(change.get("uri", "").endswith("module/sid-demo/snippet/en-GB.json") for change in module_changes), module
+            component = client.request("shopware/scaffold/create", {"kind": "admin-component", "directoryUri": admin_directory.as_uri(), "name": "sid-demo-index", "mode": "register", "generateTwig": True, "generateScss": True})
+            component_changes = component["edit"]["documentChanges"]
+            for suffix in ["component/sid-demo-index/index.js", "sid-demo-index.html.twig", "sid-demo-index.scss"]:
+                assert any(change.get("uri", "").endswith(suffix) for change in component_changes), component
+            assert not (admin_directory / "module/sid-demo/index.js").exists(), "Module generation must only return a preview edit"
             override = client.request("shopware/twig/extendBlock", {"textUri": upstream.as_uri(), "blockName": "header_demo", "extension": "DemoPlugin"})
             assert override.get("edit"), override
             assert not (root / "src/Resources/views/storefront/layout/header.html.twig").exists(), "Block override must only return a preview edit"
-            print(f"PASS: protocol 1, {len(catalog['scaffolds'])} scaffolds, snippets, routes, services, extensions, Twig completion/navigation, scaffold and block override previews")
+            parent_blocks = client.request("shopware/symfony/twig/blocks/candidates", {"fileUri": child.as_uri(), "source": child_source})
+            assert set(parent_blocks["blocks"]) == {"header_demo", "header_inner"}, parent_blocks
+            generated_blocks = client.request("shopware/symfony/twig/blocks/generate", {"fileUri": child.as_uri(), "source": child_source, "selectedBlocks": ["header_inner"]})
+            assert "{% block header_inner %}" in generated_blocks["content"], generated_blocks
+            assert child.read_text() == child_source, "Parent block generation must not modify the source"
+            overridden = child_source + "{% block header_demo %}Custom{% endblock %}\n"
+            remaining_blocks = client.request("shopware/symfony/twig/blocks/candidates", {"fileUri": child.as_uri(), "source": overridden})
+            assert remaining_blocks["blocks"] == ["header_inner"], remaining_blocks
+            templates = client.request("shopware/symfony/twig/extends/candidates", {"fileUri": child.as_uri(), "source": ""})
+            assert templates["templates"], templates
+            generated_parent = client.request("shopware/symfony/twig/extends/generate", {"fileUri": child.as_uri(), "source": "", "template": templates["templates"][0]})
+            assert "{% extends " in generated_parent["content"], generated_parent
+            snippet_files = client.request("shopware/snippet/storefront/getPossibleSnippetFiles", {"fileUri": child.as_uri()})
+            assert snippet_files["paths"], snippet_files
+            translations = [{**file, "value": "New translation"} for file in snippet_files["paths"]]
+            originals = {file["path"]: Path(file["path"]).read_bytes() for file in translations}
+            translation_edit = client.request("shopware/snippet/storefront/create", {"fileUri": child.as_uri(), "snippetKey": "demo.newTitle", "snippets": translations})
+            assert translation_edit.get("edit"), translation_edit
+            assert all(Path(path).read_bytes() == before for path, before in originals.items()), "Translation generation must only return edits"
+            template_usages = client.request("shopware/symfony/analytics/twig/templateUsages", {"template": "header.html.twig"})
+            assert any(entry.get("files") for entry in template_usages), template_usages
+            print(f"PASS: protocol 1, {len(catalog['scaffolds'])} scaffolds, Administration module/component files, snippets, routes, services, extensions, Twig completion/navigation, parent block choices, template generation, template search, translation creation and non-writing previews")
         except Exception:
             stderr.seek(0)
             print(stderr.read().decode(errors="replace")[-12000:])

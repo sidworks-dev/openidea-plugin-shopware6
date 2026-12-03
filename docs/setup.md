@@ -14,13 +14,23 @@ Servers start only below a project marker. Shopware LSP then verifies Composer/a
 
 **Browse:** use Find Action and search `Shopware:`. Results open the source definition. Service lookup accepts an exact service ID or fully qualified PHP class. Snippet searches show translation values; route searches show paths and controllers.
 
-**Generate:** open a supported file in the project, press **Alt+Enter**, and select **Shopware: New File…**. Choose a scaffold, an existing absolute target directory, a name, and its options. For a plugin skeleton choose its parent directory (for example `custom/plugins`). For other scaffolds choose the appropriate existing source directory. Review the diff tabs and confirm to apply the entire native code action. Cancelling leaves the project unchanged. This first version exposes generation through editor code actions rather than a project-tree wizard.
+**Generate:** open a supported file in the project, press **Alt+Enter**, and select **Shopware: New File…**. Choose a scaffold, an existing absolute target directory, a name, and its options. For a plugin skeleton choose its parent directory (for example `custom/plugins`). For Administration components, modules and CMS files choose `src/Resources/app/administration/src`, rather than the module subdirectory. Review the diff tabs and confirm to apply the entire native code action. Cancelling leaves the project unchanged. Generation uses editor code actions; static configuration, Twig and changelog templates also appear under **File → New → File…**.
+
+**New Administration module:** the dedicated Alt+Enter action skips the catalog picker. It combines the upstream module and component generators, adds locale registration and navigation, and imports the index component from the module. All files and the main.js import form one native action. Run your project's normal Administration build afterwards to use the module in Shopware.
+
+**Parent Twig blocks:** inside a Storefront child template, use **Alt+Enter → Override Parent Twig Blocks…** even on a blank line. Select one or more missing blocks. The action sends the unsaved template to the server and appends the chosen overrides. **Shopware → Tools…** in the editor context menu also offers parent selection, opening and template search. It preserves existing content and refuses a second extends declaration.
 
 **Extend a Twig block:** place the caret on a `{% block ... %}` declaration in `Resources/views/storefront/…`, press **Alt+Enter**, select **Shopware: Extend block…**, choose the destination plugin, and review the diff. The server owns template inheritance and paths.
 
+The same action supports Administration Twig blocks. Versioned Storefront blocks can open a historical upstream comparison through **Compare Versioned Twig Block…**. This compares the upstream version recorded by `shopware-block:` with the installed upstream version; it is not a diff of your custom override.
+
+**Translations:** insert a key through the editor context menu or Alt+Enter. Select visible Twig text, Vue template text, or an entire static JavaScript string including quotes to extract it into one or more locale JSON files. Review each value and the diff; replacing an existing key requires explicit confirmation. No selection creates translations without changing the source. Fix invalid JSON first. If the server returns versioned edits for open JSON buffers, save and close those buffers and retry; this SDK cannot safely retain their versions in a multi-file action.
+
+**Console:** run **Shopware: Run Console Task…**. It uses `ddev exec php bin/console` when `.ddev/config.yaml` or `.yml` exists, otherwise local `php bin/console`. Optional PHP/DDEV process permission is required only for this feature; a denied action opens the plugin's Permissions page. Custom arguments are entered one per line without shell quotes. The selected task starts in the project root and displays interactive output in OpenIDEA's terminal. Project Overview reads metadata without running PHP or connecting to the database.
+
 **Live templates:** type a `sw-` prefix in PHP, Twig, JavaScript or XML, and use completion/Tab. Templates also appear in OpenIDEA's Live Templates settings. PHP method templates belong inside the relevant class; import the referenced Shopware/Symfony types as usual.
 
-**Configuration:** Shopware's committed `.config/shopware/lsp.yaml` remains authoritative. See [upstream configuration documentation](https://github.com/shopware/shopware-lsp/blob/main/docs/reference.md#project-configuration). This plugin does not create that file or execute `bin/console`.
+**Configuration:** Shopware's committed `.config/shopware/lsp.yaml` remains authoritative. See [upstream configuration documentation](https://github.com/shopware/shopware-lsp/blob/main/docs/reference.md#project-configuration). Installation does not create that file or execute `bin/console`. Console tasks execute only after you select one.
 
 ## Diagnose or remove
 

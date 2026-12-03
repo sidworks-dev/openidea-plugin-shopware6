@@ -105,7 +105,7 @@ def publish_tag(root, version, dry_run=False):
     if changes:
         subprocess.run(["git", "add", "--", *changes], cwd=root, check=True)
         subprocess.run(["git", "commit", "-m", f"Release {version}"], cwd=root, check=True)
-    subprocess.run(["git", "tag", "-a", tag, "-m", f"Shopware 6 Toolbox {version}"], cwd=root, check=True)
+    subprocess.run(["git", "tag", "-a", tag, "-m", f"Shopware 6 OpenIDEA Plugin {version}"], cwd=root, check=True)
     subprocess.run(["git", "push", "--atomic", "origin", "HEAD:refs/heads/main", f"refs/tags/{tag}"], cwd=root, check=True)
     print(f"Tagged {tag}. GitHub Actions will validate, build and publish the release with its changelog notes.")
 

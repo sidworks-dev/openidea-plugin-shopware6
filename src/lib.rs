@@ -1,12 +1,14 @@
 mod edits;
 mod module_scaffold;
+mod project_scope;
 mod project_tools;
 mod protocol;
 mod snippets;
 mod twig;
 
 use openidea_plugin::{
-    ContentTab, Error, FileDiff, Invocation, NotificationLevel, PickItem, Plugin, Project, Range,
+    ContentTab, Context, Error, Event, FileDiff, Invocation, NotificationLevel, PickItem, Plugin,
+    Project, Range,
     file_actions::{FileAction, FileActions, FileOperation},
     host,
     providers::Document,
@@ -16,9 +18,28 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
-pub struct Shopware;
+pub struct Shopware {
+    pending: Option<PendingScaffold>,
+    generation: u64,
+}
+
+struct PendingScaffold {
+    generation: u64,
+    path: String,
+    source: String,
+    action: FileAction,
+    originals: BTreeMap<String, Option<String>>,
+}
 
 impl Plugin for Shopware {
+    fn activate(&mut self, _ctx: &Context) -> Result<(), Error> {
+        host::subscribe_paths("files-changed", &["composer.json", "manifest.xml"])?;
+        project_scope::refresh(host::invoking_project().as_ref())
+    }
+
+    fn handle_events(&mut self, _events: &[Event], ctx: &Invocation) {
+        let _ = project_scope::refresh(ctx.project().as_ref());
+    }
     fn run_command(
         &mut self,
         id: &str,
@@ -29,6 +50,15 @@ impl Plugin for Shopware {
             host::open_url("https://github.com/sidworks-dev/openidea-plugin-shopware6#readme")?;
             return Ok(None);
         }
+        let project = invocation
+            .project()
+            .ok_or("Open a Shopware project first")?;
+        if !project_scope::supported(&project) {
+            return Err(
+                "Shopware actions are available only in a Shopware project, plugin or app.".into(),
+            );
+        }
+        project_scope::refresh(Some(&project))?;
         if id == "tools" {
             let selected = tools_menu(invocation)?;
             return self.run_command(&selected, invocation, None);
@@ -37,6 +67,13 @@ impl Plugin for Shopware {
             .project()
             .ok_or("Open a Shopware or Symfony project first")?;
         match id {
+            "new-file" | "new-admin-module" => {
+                self.prepare_scaffold(
+                    &project,
+                    invocation,
+                    (id == "new-admin-module").then_some("admin-module"),
+                )?;
+            }
             "project-overview" => project_tools::overview(&project)?,
             "console" => project_tools::console(&project)?,
             "find-template" => {
@@ -296,6 +333,9 @@ fn choose_location(
 
 impl FileActions for Shopware {
     fn file_actions(&mut self, doc: &Document, selection: Range) -> Vec<FileAction> {
+        if !project_scope::document_supported(doc) {
+            return vec![];
+        }
         // Never block the editor on a server roundtrip. Resolve only on selection.
         let mut actions = vec![FileAction {
             title: "Shopware: New File…".into(),
@@ -303,6 +343,24 @@ impl FileActions for Shopware {
             data: Some("scaffold".into()),
             ..Default::default()
         }];
+        if let Some(pending) = &self.pending
+            && pending.path == doc.path
+            && pending.source == doc.text
+        {
+            actions.insert(
+                0,
+                FileAction {
+                    title: format!(
+                        "Shopware: Apply prepared {}",
+                        pending.action.title.trim_start_matches("Shopware: ")
+                    ),
+                    kind: Some("refactor.rewrite".into()),
+                    preferred: true,
+                    data: Some(format!("prepared-scaffold:{}", pending.generation)),
+                    ..Default::default()
+                },
+            );
+        }
         actions.push(FileAction {
             title: "Shopware: New Administration Module…".into(),
             kind: Some("refactor.rewrite".into()),
@@ -355,14 +413,6 @@ impl FileActions for Shopware {
                 data: Some(format!("block:{block}")),
                 ..Default::default()
             });
-            if doc.text.contains("shopware-block:") {
-                actions.push(FileAction {
-                    title: format!("Shopware: Compare upstream versions of '{block}'…"),
-                    kind: Some("refactor.rewrite".into()),
-                    data: Some(format!("compare-block:{}", selection.start.line)),
-                    ..Default::default()
-                });
-            }
         }
         actions
     }
@@ -375,6 +425,29 @@ impl FileActions for Shopware {
         // The host can resolve a file action without an invoking window. Locate
         // the project from its document, which also works across project tabs.
         let project = document_project(doc)?;
+        if !project_scope::supported(&project) {
+            return Err(
+                "Shopware actions are available only in a Shopware project, plugin or app.".into(),
+            );
+        }
+        if let Some(data) = action
+            .data
+            .as_deref()
+            .and_then(|d| d.strip_prefix("prepared-scaffold:"))
+        {
+            let pending = self
+                .pending
+                .take()
+                .ok_or("The prepared scaffold expired. Run New File again.")?;
+            if data != pending.generation.to_string()
+                || pending.path != doc.path
+                || pending.source != doc.text
+            {
+                return Err(Error::Stale);
+            }
+            check_originals(&project, &pending.originals)?;
+            return Ok(pending.action);
+        }
         let catalog = protocol::catalog(&project)?;
         let response = match action.data.as_deref() {
             Some("scaffold") => scaffold(&project, doc, catalog)?,
@@ -383,7 +456,7 @@ impl FileActions for Shopware {
             }
             Some("parent-blocks" | "add-parent") => {
                 let resolved = twig::create_action(doc, action.data.as_deref().unwrap())?;
-                preview(&project, &resolved)?;
+                review_file_action(&project, &resolved)?;
                 return Ok(resolved);
             }
             Some(data) if data.starts_with('{') => {
@@ -393,24 +466,17 @@ impl FileActions for Shopware {
                     "create-translation" => snippets::create(&project, doc, selection)?,
                     _ => return Err(Error::Invalid("Unknown translation action".into())),
                 };
-                preview(&project, &resolved)?;
+                review_file_action(&project, &resolved)?;
                 return Ok(resolved);
             }
             Some(data) if data.starts_with("compare-block:") => {
-                let line = data[14..]
-                    .parse()
-                    .map_err(|_| Error::Invalid("Invalid block location".into()))?;
-                twig::compare_block(&project, doc, line)?;
-                return Ok(FileAction {
-                    title: action.title,
-                    ..Default::default()
-                });
+                return Err("Open Shopware → Tools → Compare Versioned Twig Block to view the diff. OpenIDEA permits diff tabs from commands, not Alt+Enter resolution.".into());
             }
             Some(data) if data.starts_with("block:") => extend_block(&project, doc, &data[6..])?,
             _ => return Err(Error::Invalid("Unknown Shopware action".into())),
         };
         let edit = edits::action_from_response(&project.root()?, &response, &action.title)?;
-        preview(&project, &edit)?;
+        review_file_action(&project, &edit)?;
         Ok(edit)
     }
 }
@@ -447,6 +513,16 @@ fn scaffold_selected(
     doc: &Document,
     catalog: protocol::Catalog,
     kind: Option<&str>,
+) -> Result<Value, Error> {
+    scaffold_in(project, doc, catalog, kind, None)
+}
+
+fn scaffold_in(
+    project: &Project,
+    doc: &Document,
+    catalog: protocol::Catalog,
+    kind: Option<&str>,
+    directory: Option<&str>,
 ) -> Result<Value, Error> {
     let scaffolds: Vec<_> = catalog
         .scaffolds
@@ -489,6 +565,9 @@ fn scaffold_selected(
         if project.exists(&admin_src)? {
             default_directory = admin_src;
         }
+    }
+    if let Some(directory) = directory {
+        default_directory = directory.into();
     }
     let directory = host::input(
         if selected.kind == "admin-module" {
@@ -641,6 +720,8 @@ fn tools_menu(invocation: &Invocation) -> Result<String, Error> {
         }
     }
     for (id, label) in [
+        ("new-file", "New file…"),
+        ("new-admin-module", "New Administration module…"),
         ("find-template", "Find Twig template…"),
         ("routes", "Browse routes…"),
         ("service", "Locate service…"),
@@ -659,6 +740,25 @@ fn tools_menu(invocation: &Invocation) -> Result<String, Error> {
 }
 
 fn preview(project: &Project, action: &FileAction) -> Result<(), Error> {
+    review(project, action, ReviewContext::EditorCommand).map(|_| ())
+}
+
+fn review_file_action(project: &Project, action: &FileAction) -> Result<(), Error> {
+    review(project, action, ReviewContext::FileAction).map(|_| ())
+}
+
+enum ReviewContext {
+    FileAction,
+    EditorCommand,
+    ScaffoldCommand,
+}
+
+fn review(
+    project: &Project,
+    action: &FileAction,
+    context: ReviewContext,
+) -> Result<BTreeMap<String, Option<String>>, Error> {
+    let diff_tabs = !matches!(context, ReviewContext::FileAction);
     let mut files = BTreeMap::new();
     for op in &action.operations {
         if let FileOperation::Create { path, text, .. } = op {
@@ -698,39 +798,201 @@ fn preview(project: &Project, action: &FileAction) -> Result<(), Error> {
             after.replace_range(start..end, new);
         }
     }
-    for (path, (before, after)) in &files {
-        host::open_file_diff(
-            &FileDiff {
-                left: before.clone(),
-                right: Some(after.clone()),
-                title: Some(action.title.clone()),
-                ..Default::default()
-            },
-            Some(path),
-        )?;
+    if diff_tabs {
+        for (path, (before, after)) in &files {
+            host::open_file_diff(
+                &FileDiff {
+                    left: before.clone(),
+                    right: Some(after.clone()),
+                    title: Some(action.title.clone()),
+                    ..Default::default()
+                },
+                Some(path),
+            )?;
+        }
     }
-    if !host::confirm(
-        "Apply Shopware changes?",
-        &format!(
+    let details = if matches!(context, ReviewContext::ScaffoldCommand) {
+        format!(
+            "Review the {} file change(s) in the diff tabs. Continue to prepare them, then press Alt+Enter in the source file to apply the entire scaffold in one undoable action. No files have been written yet.",
+            files.len()
+        )
+    } else if diff_tabs {
+        format!(
             "Apply the {} file change(s) shown in the diff tabs? You can undo the entire action in one step.",
             files.len()
-        ),
-    )? {
+        )
+    } else {
+        let paths = files
+            .iter()
+            .map(|(path, (before, after))| {
+                format!(
+                    "{} {path} ({} lines)",
+                    if before.is_some() { "Update" } else { "Create" },
+                    after.lines().count()
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        format!(
+            "{}\n\n{paths}\n\nApply these changes? You can undo the entire action in one step.",
+            action.title
+        )
+    };
+    let title = if matches!(context, ReviewContext::ScaffoldCommand) {
+        "Prepare Shopware scaffold?"
+    } else {
+        "Apply Shopware changes?"
+    };
+    if !host::confirm(title, &details)? {
         return Err(Error::Cancelled);
     }
     // Return only the plan that was reviewed, even if another editor changed
     // a destination while a confirmation dialog was open.
-    for (path, (before, _)) in files {
+    let originals = files
+        .into_iter()
+        .map(|(path, (before, _))| (path, before))
+        .collect();
+    check_originals(project, &originals)?;
+    Ok(originals)
+}
+
+fn check_originals(
+    project: &Project,
+    files: &BTreeMap<String, Option<String>>,
+) -> Result<(), Error> {
+    for (path, before) in files {
         match before {
-            Some(before) if project.read_file(&path)? != before => return Err(Error::Stale),
-            None if project.exists(&path)? => return Err(Error::Stale),
+            Some(before) if project.read_file(path)? != *before => return Err(Error::Stale),
+            None if project.exists(path)? => return Err(Error::Stale),
             _ => {}
         }
     }
     Ok(())
 }
 
-register_plugin!(Shopware, file_actions);
+impl Shopware {
+    fn prepare_scaffold(
+        &mut self,
+        project: &Project,
+        invocation: &Invocation,
+        kind: Option<&str>,
+    ) -> Result<(), Error> {
+        self.pending = None;
+        let doc = if let Some(editor) = invocation.editor() {
+            let snapshot = editor.document()?;
+            Document {
+                path: editor.path(),
+                language: editor.language(),
+                version: snapshot.version,
+                text: snapshot.text,
+            }
+        } else {
+            let path = format!("{}/composer.json", project.root()?.trim_end_matches('/'));
+            Document {
+                text: project.read_file(&path)?,
+                path,
+                language: "json".into(),
+                version: 0,
+            }
+        };
+        let selected = invocation.selected_paths();
+        let directory = selected
+            .first()
+            .map(|path| -> Result<&str, Error> {
+                Ok(
+                    if project.stat(path)?.kind == openidea_plugin::FileKind::Directory {
+                        path.as_str()
+                    } else {
+                        path.rsplit_once('/').map_or(path.as_str(), |(dir, _)| dir)
+                    },
+                )
+            })
+            .transpose()?;
+        let response = scaffold_in(project, &doc, protocol::catalog(project)?, kind, directory)?;
+        let title = if kind == Some("admin-module") {
+            "Administration Module"
+        } else {
+            "New File"
+        };
+        let action = edits::action_from_response(&project.root()?, &response, title)?;
+        let originals = review(project, &action, ReviewContext::ScaffoldCommand)?;
+        self.generation = self.generation.wrapping_add(1);
+        self.pending = Some(PendingScaffold {
+            generation: self.generation,
+            path: doc.path.clone(),
+            source: doc.text,
+            action,
+            originals,
+        });
+        host::open_location(&doc.path, 0, 0)?;
+        host::notify(
+            NotificationLevel::Info,
+            "Shopware scaffold ready",
+            "Press Alt+Enter in the focused file and choose Apply prepared to create all reviewed files in one undoable action.",
+        );
+        Ok(())
+    }
+}
+
+impl openidea_plugin::providers::Providers for Shopware {
+    fn completion(
+        &mut self,
+        doc: &Document,
+        at: openidea_plugin::Position,
+        _trigger: Option<&str>,
+    ) -> Vec<openidea_plugin::providers::CompletionItem> {
+        use openidea_plugin::providers::{CompletionItem, CompletionKind};
+        if !project_scope::document_supported(doc) {
+            return vec![];
+        }
+        let before = &doc.text[..text::offset(&doc.text, at).unwrap_or(0)];
+        let word: String = before
+            .chars()
+            .rev()
+            .take_while(|c| c.is_alphanumeric() || *c == '-' || *c == '_')
+            .collect();
+        let word: String = word.chars().rev().collect();
+        if !word.starts_with("sw") {
+            return vec![];
+        }
+        let source = match doc.language.as_str() {
+            "php" => include_str!("../snippets/php.json"),
+            "twig" => include_str!("../snippets/twig.json"),
+            "javascript" => include_str!("../snippets/javascript.json"),
+            "xml" => include_str!("../snippets/xml.json"),
+            "markdown" => include_str!("../snippets/markdown.json"),
+            _ => return vec![],
+        };
+        let Ok(Value::Object(snippets)) = serde_json::from_str::<Value>(source) else {
+            return vec![];
+        };
+        snippets
+            .iter()
+            .filter_map(|(name, snippet)| {
+                let prefix = snippet["prefix"].as_str()?;
+                if !prefix.starts_with(&word) {
+                    return None;
+                }
+                let body = snippet["body"].as_str().map(str::to_owned).or_else(|| {
+                    snippet["body"].as_array().map(|lines| {
+                        lines
+                            .iter()
+                            .filter_map(Value::as_str)
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                    })
+                })?;
+                let mut item = CompletionItem::new(prefix, CompletionKind::Snippet);
+                item.detail = Some(name.clone());
+                item.insert_text = body;
+                item.snippet = true;
+                Some(item)
+            })
+            .collect()
+    }
+}
+
+register_plugin!(Shopware, providers, file_actions);
 
 #[cfg(test)]
 mod tests;

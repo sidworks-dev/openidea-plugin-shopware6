@@ -1,6 +1,6 @@
 id = "sidworks.shopware6"
 name = "Shopware 6 OpenIDEA Plugin"
-version = "0.2.0"
+version = "0.2.1"
 description = "Shopware 6 development in OpenIDEA: Twig inheritance, translations, Administration modules, scaffolds, console tasks and Symfony intelligence powered by Shopware LSP."
 authors = ["Sidworks"]
 homepage = "https://github.com/sidworks-dev/openidea-plugin-shopware6"
@@ -9,188 +9,198 @@ change-notes-file = "CHANGELOG.md"
 categories = ["frameworks"]
 engines.openidea = "^1.20"
 wasm = "dist/plugin.wasm"
+activation = ["on-startup-finished", "on-event:editor-focused", "on-event:file-saved", "on-event:project-closed"]
 
 [capabilities]
-required = ["project.read", "lsp:shopware-lsp", "editor.read", "editor.write"]
+required = ["events", "project.read", "lsp:shopware-lsp", "editor.read", "editor.write"]
 optional = ["process:ddev", "process:php"]
+
+[[contributes.commands]]
+id = "new-file"
+title = "Shopware: New File…"
+category = "Shopware"
+when = "plugin.sidworks.shopware6.active && projectOpen"
+
+[[contributes.commands]]
+id = "new-admin-module"
+title = "Shopware: New Administration Module…"
+category = "Shopware"
+when = "plugin.sidworks.shopware6.active && projectOpen"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "new-file"
+submenu = "Shopware"
+when = "plugin.sidworks.shopware6.active"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "new-admin-module"
+submenu = "Shopware"
+when = "plugin.sidworks.shopware6.active"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "new-file"
+submenu = "Shopware"
+when = "plugin.sidworks.shopware6.active"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "new-admin-module"
+submenu = "Shopware"
+when = "plugin.sidworks.shopware6.active"
 
 [[contributes.commands]]
 id = "tools"
 title = "Shopware: Tools…"
 category = "Shopware"
-when = "projectOpen"
+when = "plugin.sidworks.shopware6.active && projectOpen"
 
 [[contributes.commands]]
 id = "project-overview"
 title = "Shopware: Project Overview"
 category = "Shopware"
-when = "projectOpen"
+when = "plugin.sidworks.shopware6.active && projectOpen"
 
 [[contributes.commands]]
 id = "console"
 title = "Shopware: Run Console Task…"
 category = "Shopware"
-when = "projectOpen"
+when = "plugin.sidworks.shopware6.active && projectOpen"
 
 [[contributes.commands]]
 id = "parent-blocks"
 title = "Shopware: Override Parent Twig Blocks…"
 category = "Shopware"
-when = "projectOpen && editorLangId == twig"
+when = "plugin.sidworks.shopware6.active && projectOpen && editorLangId == twig"
 
 [[contributes.commands]]
 id = "add-parent"
 title = "Shopware: Add Parent Twig Template…"
 category = "Shopware"
-when = "projectOpen && editorLangId == twig"
+when = "plugin.sidworks.shopware6.active && projectOpen && editorLangId == twig"
 
 [[contributes.commands]]
 id = "open-parent"
 title = "Shopware: Open Parent Twig Template…"
 category = "Shopware"
-when = "projectOpen && editorLangId == twig"
+when = "plugin.sidworks.shopware6.active && projectOpen && editorLangId == twig"
 
 [[contributes.commands]]
 id = "find-template"
 title = "Shopware: Find Twig Template…"
 category = "Shopware"
-when = "projectOpen"
+when = "plugin.sidworks.shopware6.active && projectOpen"
 
 [[contributes.commands]]
 id = "compare-block"
 title = "Shopware: Compare Versioned Twig Block…"
 category = "Shopware"
-when = "projectOpen && editorLangId == twig"
+when = "plugin.sidworks.shopware6.active && projectOpen && editorLangId == twig"
 
 [[contributes.commands]]
 id = "insert-translation"
 title = "Shopware: Insert Translation…"
 category = "Shopware"
-when = "projectOpen && editorFocus"
+when = "plugin.sidworks.shopware6.active && projectOpen && editorFocus"
 
 [[contributes.menus]]
 menu = "editor.context"
 command = "tools"
 submenu = "Shopware"
+when = "plugin.sidworks.shopware6.active"
 
 [[contributes.menus]]
 menu = "editor.context"
 command = "parent-blocks"
 submenu = "Shopware"
+when = "plugin.sidworks.shopware6.active"
 
 [[contributes.menus]]
 menu = "editor.context"
 command = "open-parent"
 submenu = "Shopware"
+when = "plugin.sidworks.shopware6.active"
 
 [[contributes.menus]]
 menu = "editor.context"
 command = "insert-translation"
 submenu = "Shopware"
+when = "plugin.sidworks.shopware6.active"
 
 [[contributes.menus]]
 menu = "editor.context"
 command = "find-template"
 submenu = "Shopware"
+when = "plugin.sidworks.shopware6.active"
 
 [[contributes.menus]]
 menu = "editor.context"
 command = "project-overview"
 submenu = "Shopware"
+when = "plugin.sidworks.shopware6.active"
 
 [[contributes.menus]]
 menu = "projectView.context"
 command = "project-overview"
 submenu = "Shopware"
+when = "plugin.sidworks.shopware6.active"
 
 [[contributes.menus]]
 menu = "projectView.context"
 command = "console"
 submenu = "Shopware"
+when = "plugin.sidworks.shopware6.active"
 
 [[contributes.commands]]
 id = "status"
 title = "Shopware: Server Status and Capabilities"
 category = "Shopware"
-when = "projectOpen"
+when = "plugin.sidworks.shopware6.active && projectOpen"
 
 [[contributes.commands]]
 id = "routes"
 title = "Shopware: Browse Routes"
 category = "Shopware"
-when = "projectOpen"
+when = "plugin.sidworks.shopware6.active && projectOpen"
 
 [[contributes.commands]]
 id = "service"
 title = "Shopware: Locate Service"
 category = "Shopware"
-when = "projectOpen"
+when = "plugin.sidworks.shopware6.active && projectOpen"
 
 [[contributes.commands]]
 id = "storefront-snippets"
 title = "Shopware: Browse Storefront Snippets"
 category = "Shopware"
-when = "projectOpen"
+when = "plugin.sidworks.shopware6.active && projectOpen"
 
 [[contributes.commands]]
 id = "admin-snippets"
 title = "Shopware: Browse Administration Snippets"
 category = "Shopware"
-when = "projectOpen"
+when = "plugin.sidworks.shopware6.active && projectOpen"
 
 [[contributes.commands]]
 id = "extensions"
 title = "Shopware: Browse Extensions"
 category = "Shopware"
-when = "projectOpen"
+when = "plugin.sidworks.shopware6.active && projectOpen"
 
 [[contributes.commands]]
 id = "reindex"
 title = "Shopware: Rebuild Index"
 category = "Shopware"
-when = "projectOpen"
+when = "plugin.sidworks.shopware6.active && projectOpen"
 
 [[contributes.commands]]
 id = "documentation"
 title = "Shopware: Open Documentation"
 category = "Shopware"
+when = "plugin.sidworks.shopware6.active"
 
 [[contributes.providers]]
-kinds = ["code-actions"]
-languages = ["php", "twig", "xml", "yaml", "json", "javascript", "typescript", "typescriptreact", "vue", "scss"]
-
-[[contributes.snippets]]
-language = "php"
-path = "snippets/php.json"
-
-[[contributes.snippets]]
-language = "twig"
-path = "snippets/twig.json"
-
-[[contributes.snippets]]
-language = "javascript"
-path = "snippets/javascript.json"
-
-[[contributes.snippets]]
-language = "xml"
-path = "snippets/xml.json"
-
-[[contributes.fileTemplates]]
-id = "shopware-config"
-name = "Shopware: System Configuration"
-fileName = "config.xml"
-path = "templates/config.xml"
-
-[[contributes.fileTemplates]]
-id = "shopware-twig-override"
-name = "Shopware: Storefront Twig Override"
-extension = "html.twig"
-path = "templates/override.html.twig"
-variables = [{ name = "PARENT_TEMPLATE", prompt = "Parent template, for example @Storefront/storefront/base.html.twig" }]
-
-[[contributes.fileTemplates]]
-id = "shopware-changelog"
-name = "Shopware: Changelog Entry"
-extension = "md"
-path = "templates/changelog.md"
-variables = [{ name = "VERSION", prompt = "Version, for example 1.0.0" }]
+kinds = ["code-actions", "completion"]
+languages = ["php", "twig", "xml", "yaml", "json", "javascript", "typescript", "typescriptreact", "vue", "scss", "markdown"]

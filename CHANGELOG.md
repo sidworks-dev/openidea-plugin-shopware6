@@ -4,6 +4,20 @@ All notable changes to Shopware 6 OpenIDEA Plugin. Newest first; GitHub releases
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-03
+
+### Fixed
+
+- Stop opening diff tabs during Alt+Enter resolution, where OpenIDEA permits only its limited action prompts. This fixes “can only ask the user from a command or event”.
+- Hide Shopware context menus, code actions and snippet completion outside Shopware projects, plugins and apps. Detect metadata per document/project and refresh menu context on project/editor changes.
+
+### Changed
+
+- Add New File and New Administration Module commands to the Shopware editor/project-tree menu. Review generated files in diff tabs, then apply the prepared scaffold with Alt+Enter as one native transaction.
+- Replace globally visible New File templates and declarative snippets with project-scoped actions and completion, including `sw-changelog` for Markdown.
+- Keep historical block comparisons in the command menu, where OpenIDEA supports opening diff tabs.
+- Event access is required to keep project-specific menu visibility current.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

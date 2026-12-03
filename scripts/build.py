@@ -25,7 +25,7 @@ def main():
     component = ROOT / manifest["wasm"]
     shutil.copyfile(ROOT / "target/wasm32-wasip2/release/openidea_plugin_shopware6.wasm", component)
     files = ["plugin.toml", manifest["wasm"], "README.md", "LICENSE", "NOTICE", manifest["change-notes-file"], ".github/assets/readme/sidworks-logo.png"]
-    for snippet in manifest["contributes"]["snippets"]:
+    for snippet in manifest["contributes"].get("snippets", []):
         path = snippet["path"]
         json.loads((ROOT / path).read_text())
         files.append(path)

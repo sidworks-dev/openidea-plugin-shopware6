@@ -4,6 +4,10 @@ use openidea_plugin::{Position, mock::MockHost};
 fn host() -> MockHost {
     let mock = MockHost::install().with_capabilities(&["project.read", "lsp:shopware-lsp"]);
     mock.set_project_root(Some("/project"));
+    mock.add_file(
+        "/project/composer.json",
+        r#"{"require":{"shopware/core":"*"}}"#,
+    );
     mock.set_language_server_response(
         "shopware-lsp",
         "shopware/integration/catalog",
@@ -165,7 +169,7 @@ fn protocol_mismatch_and_missing_permission_are_explicit() {
         r#"{"protocolVersion":2,"scaffolds":[]}"#,
     );
     assert!(
-        Shopware
+        Shopware::default()
             .run_command("status", &mock.invocation(), None)
             .unwrap_err()
             .to_string()
@@ -173,7 +177,7 @@ fn protocol_mismatch_and_missing_permission_are_explicit() {
     );
     let mock = mock.with_capabilities(&["project.read"]);
     assert!(matches!(
-        Shopware.run_command("status", &mock.invocation(), None),
+        Shopware::default().run_command("status", &mock.invocation(), None),
         Err(Error::Denied(_))
     ));
 }
@@ -187,7 +191,7 @@ fn provider_listing_never_queries_the_server() {
         text: "{% block page_demo %}\n{% endblock %}".into(),
         version: 1,
     };
-    let actions = Shopware.file_actions(&doc, Range::default());
+    let actions = Shopware::default().file_actions(&doc, Range::default());
     assert!(
         actions
             .iter()
@@ -234,7 +238,7 @@ fn routes_navigate_to_the_controller_instead_of_showing_raw_json() {
     let mock = host();
     mock.set_language_server_response("shopware-lsp","shopware/symfony/analytics/routes",r#"[{"name":"frontend.demo","path":"/demo","controllerUri":"file:///project/Controller.php","controllerLine":8}]"#);
     mock.answer_next_prompt(Some(&["0"]));
-    Shopware
+    Shopware::default()
         .run_command("routes", &mock.invocation(), None)
         .unwrap();
     assert_eq!(
@@ -251,7 +255,7 @@ fn routes_navigate_to_the_controller_instead_of_showing_raw_json() {
 fn empty_indexes_are_normal_browse_results() {
     let mock = host();
     mock.set_language_server_response("shopware-lsp", "shopware/snippet/storefront/all", "null");
-    Shopware
+    Shopware::default()
         .run_command("storefront-snippets", &mock.invocation(), None)
         .unwrap();
     assert!(mock.opened_locations().is_empty());
@@ -297,11 +301,16 @@ fn resolving_a_catalog_scaffold_preserves_the_native_action_transaction() {
         language: "php".into(),
         ..Default::default()
     };
-    let action = Shopware.file_actions(&doc, Range::default()).remove(0);
-    let resolved = Shopware.resolve_file_action(&doc, action).unwrap();
+    let action = Shopware::default()
+        .file_actions(&doc, Range::default())
+        .remove(0);
+    let resolved = Shopware::default()
+        .resolve_file_action(&doc, action)
+        .unwrap();
     assert_eq!(resolved.operations.len(), 1);
     assert_eq!(resolved.edits.len(), 1);
-    assert_eq!(mock.opened_diffs()[0].0.right.as_deref(), Some("<config/>"));
+    // The real host forbids opening diff tabs during FileAction resolution.
+    assert!(mock.opened_diffs().is_empty());
     assert!(
         !mock
             .invocation()

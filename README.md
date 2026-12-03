@@ -37,8 +37,9 @@ This plugin brings that framework knowledge into [OpenIDEA](https://github.com/l
 - **Manage translations.** Insert indexed keys or extract selected text into locale files, with previews and confirmation before replacing a value.
 - **Run Shopware tasks.** Clear cache, compile themes, refresh plugins and inspect routes/services in a native terminal, using DDEV when configured.
 - **Inspect your environment.** See installed Shopware versions, dependency checks and the language-server connection in Project Overview.
-- **See the changes first.** Generated files open in native diff tabs; applying the code action gives you one undo step for the whole change.
-- **Less repetitive typing.** PHP, Twig, Administration JavaScript and XML live templates, all with `sw-` prefixes.
+- **Review generated files.** Use the New File command for diff tabs, then apply the prepared scaffold with Alt+Enter in one undo step. Direct Alt+Enter generators show a file summary before applying.
+- **Less repetitive typing.** PHP, Twig, Administration JavaScript, XML and Markdown completion templates with `sw-` prefixes, offered only inside Shopware projects.
+- **Stay in context.** Shopware menus and code actions follow the active project, including when switching between Shopware and other projects.
 - **Keep your settings.** Setup extends existing language definitions and keeps a backup for removal.
 
 This plugin is a working preview. The visual DAL entity designer and several PhpStorm-specific dialogs remain follow-up work. See the [Shopware feature comparison](docs/shopware-coverage.md), [acceptance checklist](docs/testing.md) and [validation notes](docs/validation.md) for the exact coverage.
@@ -73,12 +74,13 @@ Already have Shopware LSP installed? Use `python3 scripts/setup.py install --ser
 | Find a route, service, snippet or extension | Open Find Action (`⌘⇧A` / `Ctrl+Shift+A`) and search **Shopware:** |
 | Open the development actions | Right-click the editor → **Shopware → Tools…** |
 | Generate a file | Open a project file, press **Alt+Enter**, choose **Shopware: New File…** |
+| Generate from the project tree with full previews | Right-click a folder → **Shopware → New File…**; review, then **Alt+Enter → Apply prepared…** |
 | Scaffold an Administration module | **Alt+Enter → Shopware: New Administration Module…**; target `Resources/app/administration/src` |
 | Override blocks in a child template | In a file containing `sw_extends`, **Alt+Enter → Override Parent Twig Blocks…**, then select blocks |
 | Extend a Storefront block | Put the caret on its `{% block ... %}` declaration, press **Alt+Enter**, choose **Extend block…** |
 | Extract a translation | Select visible Twig text or a complete JavaScript string → **Alt+Enter → Extract Selection to Translation…** |
 | Clear cache or compile a theme | Run **Shopware: Run Console Task…**; grant the requested PHP/DDEV permission once |
-| Create configuration or boilerplate | **File → New → File…** and choose a Shopware template |
+| Create configuration or boilerplate | Use **Shopware: New File…**; for changelog text, type `sw-changelog` in Markdown |
 | Expand a live template | Type `sw-` in PHP, Twig, JavaScript or XML and use completion/Tab |
 | Check the connection | Run **Shopware: Server Status and Capabilities** |
 
@@ -95,7 +97,7 @@ Install the new `.oiplugin` through OpenIDEA. When a release changes the languag
 - OpenIDEA **0.1.57+**, with plugin API **1.20**.
 - **Python 3.11+** for setup.
 - macOS on Apple Silicon or Intel, Linux arm64/x64, or Windows x64, matching the upstream Shopware LSP binaries.
-- A Shopware 6 or Symfony project. Install its normal dependencies for complete application analysis.
+- A Shopware 6 project, plugin or app. Install its normal dependencies for complete application analysis. Symfony intelligence is available within those projects.
 
 ## Building from source
 

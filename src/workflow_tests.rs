@@ -9,6 +9,10 @@ fn host() -> MockHost {
         "editor.write",
     ]);
     mock.set_project_root(Some("/project"));
+    mock.add_file(
+        "/project/composer.json",
+        r#"{"require":{"shopware/core":"*"}}"#,
+    );
     mock.set_language_server_response(
         "shopware-lsp",
         "shopware/integration/catalog",
@@ -43,12 +47,15 @@ fn file_action_recovers_its_project_without_an_invoking_window() {
     assert!(host::invoking_project().is_none());
     mock.answer_next_prompt(Some(&["block_text"]));
     mock.answer_next_prompt(Some(&["yes"]));
-    let action = Shopware
+    let action = Shopware::default()
         .file_actions(&doc, Range::default())
         .into_iter()
         .find(|a| a.data.as_deref() == Some("parent-blocks"))
         .unwrap();
-    let resolved = Shopware.resolve_file_action(&doc, action).unwrap();
+    let resolved = Shopware::default()
+        .resolve_file_action(&doc, action)
+        .unwrap();
+    assert!(mock.opened_diffs().is_empty());
     assert_eq!(resolved.edits[0].0, doc.path);
     assert!(
         resolved.edits[0].1[0]
@@ -75,7 +82,7 @@ fn an_extends_only_template_has_a_parent_block_action_on_an_empty_line() {
         line: 2,
         character: 0,
     };
-    let actions = Shopware.file_actions(&doc, Range { start: at, end: at });
+    let actions = Shopware::default().file_actions(&doc, Range { start: at, end: at });
     assert_eq!(actions[0].data.as_deref(), Some("parent-blocks"));
     assert!(mock.language_server_requests().is_empty());
 }
@@ -113,7 +120,7 @@ fn parent_block_command_edits_the_open_buffer_without_saving_it() {
     mock.open_editor(&doc.path, "twig", &doc.text, &[(2, 0, 2, 0)]);
     mock.answer_next_prompt(Some(&["block_text"]));
     mock.answer_next_prompt(Some(&["yes"]));
-    Shopware
+    Shopware::default()
         .run_command("parent-blocks", &mock.invocation(), None)
         .unwrap();
     assert!(mock.editor_text().starts_with(&doc.text));
@@ -128,7 +135,7 @@ fn cancelling_parent_block_selection_leaves_the_buffer_unchanged() {
     let doc = child(&mock);
     mock.open_editor(&doc.path, "twig", &doc.text, &[(2, 0, 2, 0)]);
     assert_eq!(
-        Shopware.run_command("parent-blocks", &mock.invocation(), None),
+        Shopware::default().run_command("parent-blocks", &mock.invocation(), None),
         Err(Error::Cancelled)
     );
     assert_eq!(mock.editor_text(), doc.text);
@@ -280,7 +287,7 @@ fn denied_console_execution_opens_the_plugin_permission_page() {
     mock.add_file("bin/console", "<?php");
     mock.add_file(".ddev/config.yaml", "type: shopware6");
     mock.answer_next_prompt(Some(&["about"]));
-    let result = Shopware.run_command("console", &mock.invocation(), None);
+    let result = Shopware::default().run_command("console", &mock.invocation(), None);
     assert!(result.unwrap_err().to_string().contains("process:ddev"));
     assert_eq!(mock.opened_permissions(), 1);
 }
@@ -387,13 +394,15 @@ fn administration_module_includes_a_registered_page_locales_and_navigation_in_on
 fn module_shortcut_is_lazy_and_detects_unsupported_server_catalogs() {
     let mock = host();
     let doc = child(&mock);
-    let action = Shopware
+    let action = Shopware::default()
         .file_actions(&doc, Range::default())
         .into_iter()
         .find(|a| a.data.as_deref() == Some("scaffold:admin-module"))
         .unwrap();
     assert!(mock.language_server_requests().is_empty());
-    let error = Shopware.resolve_file_action(&doc, action).unwrap_err();
+    let error = Shopware::default()
+        .resolve_file_action(&doc, action)
+        .unwrap_err();
     assert!(error.to_string().contains("does not offer"));
 }
 
@@ -444,4 +453,133 @@ fn adding_a_second_parent_is_rejected_without_a_server_request() {
     let error = twig::add_parent(&document_project(&doc).unwrap(), &doc).unwrap_err();
     assert!(error.to_string().contains("already contains"));
     assert!(mock.language_server_requests().is_empty());
+}
+
+#[test]
+fn project_tree_scaffold_previews_then_applies_as_a_dialog_free_native_action() {
+    let mock = host();
+    let doc = child(&mock);
+    mock.open_editor(&doc.path, "twig", &doc.text, &[(2, 0, 2, 0)]);
+    mock.select_paths(&["/project/target"]);
+    mock.add_dir("target");
+    mock.add_file("target/.keep", "");
+    mock.set_language_server_response("shopware-lsp", "shopware/integration/catalog", r#"{"protocolVersion":1,"scaffolds":[{"family":"shopware","kind":"system-config","label":"System config","description":"Config","workflow":"workspace-edit","namePlaceholder":"configuration"}]}"#);
+    let response = generated_files(&[("target/config.xml", "<config/>")], "target/config.xml");
+    mock.set_language_server_response(
+        "shopware-lsp",
+        "shopware/scaffold/create",
+        &response.to_string(),
+    );
+    for answer in ["0", "/project/target", "configuration", "yes"] {
+        mock.answer_next_prompt(Some(&[answer]));
+    }
+    let mut plugin = Shopware::default();
+    plugin
+        .run_command("new-file", &mock.invocation(), None)
+        .unwrap();
+    assert!(!mock.opened_diffs().is_empty());
+    assert!(
+        !mock
+            .invocation()
+            .project()
+            .unwrap()
+            .exists("/project/target/config.xml")
+            .unwrap()
+    );
+    let action = plugin
+        .file_actions(&doc, Range::default())
+        .into_iter()
+        .find(|action| action.preferred)
+        .unwrap();
+    let count = mock.opened_diffs().len();
+    // No answer is queued: applying the reviewed plan must not ask again.
+    let action = plugin.resolve_file_action(&doc, action).unwrap();
+    assert_eq!(action.operations.len(), 1);
+    assert_eq!(mock.opened_diffs().len(), count);
+    assert!(plugin.pending.is_none());
+}
+
+#[test]
+fn prepared_scaffold_rejects_a_collision_created_after_review() {
+    let mock = host();
+    let doc = child(&mock);
+    let mut plugin = Shopware {
+        generation: 1,
+        pending: Some(PendingScaffold {
+            generation: 1,
+            path: doc.path.clone(),
+            source: doc.text.clone(),
+            action: FileAction::default(),
+            originals: BTreeMap::from([("/project/new.php".into(), None)]),
+        }),
+    };
+    let action = plugin
+        .file_actions(&doc, Range::default())
+        .into_iter()
+        .find(|action| action.preferred)
+        .unwrap();
+    mock.add_file("/project/new.php", "User's new file");
+    assert_eq!(plugin.resolve_file_action(&doc, action), Err(Error::Stale));
+}
+
+#[test]
+fn non_shopware_projects_offer_neither_file_actions_nor_live_completions() {
+    use openidea_plugin::providers::Providers;
+    let mock = host();
+    let mut doc = child(&mock);
+    doc.text = "sw-".into();
+    mock.add_file(
+        "/project/composer.json",
+        r#"{"require":{"symfony/framework-bundle":"*"}}"#,
+    );
+    let mut plugin = Shopware::default();
+    assert!(plugin.file_actions(&doc, Range::default()).is_empty());
+    assert!(
+        plugin
+            .completion(&doc, Position::new(0, 3), None)
+            .is_empty()
+    );
+    let error = plugin
+        .run_command("tools", &mock.invocation(), None)
+        .unwrap_err();
+    assert!(error.to_string().contains("only in a Shopware"));
+    assert!(mock.language_server_requests().is_empty());
+}
+
+#[test]
+fn project_detection_accepts_shopware_plugins_core_packages_and_apps() {
+    let mock = host();
+    let project = mock.invocation().project().unwrap();
+    for metadata in [
+        r#"{"type":"shopware-platform-plugin"}"#,
+        r#"{"name":"shopware/core"}"#,
+        r#"{"extra":{"shopware-plugin-class":"Demo\\Plugin"}}"#,
+        r#"{"require-dev":{"shopware/core":"*"}}"#,
+    ] {
+        mock.add_file("/project/composer.json", metadata);
+        assert!(project_scope::supported(&project));
+    }
+    mock.add_file("/project/composer.json", "invalid JSON");
+    assert!(!project_scope::supported(&project));
+    mock.add_file("/project/manifest.xml",r#"<manifest xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/shopware/trunk/src/Core/Framework/App/Manifest/Schema/manifest-3.0.xsd"/>"#);
+    assert!(project_scope::supported(&project));
+}
+
+#[test]
+fn live_templates_keep_tab_stops_and_are_scoped_to_the_document_project() {
+    use openidea_plugin::providers::Providers;
+    let mock = host();
+    let mut doc = child(&mock);
+    doc.text = "sw-bl".into();
+    let items = Shopware::default().completion(&doc, Position::new(0, 5), None);
+    let item = items.iter().find(|item| item.label == "sw-block").unwrap();
+    assert!(item.snippet);
+    assert!(item.insert_text.contains("${1:"));
+    mock.add_project("/other");
+    doc.path = "/other/test.html.twig".into();
+    assert!(
+        Shopware::default()
+            .completion(&doc, Position::new(0, 5), None)
+            .is_empty()
+    );
 }

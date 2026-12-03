@@ -23,7 +23,7 @@ Research date: 2026-12-03. Repositories were read directly, including the host's
 | Extend Storefront / Administration Twig block | Server override requests → native FileAction | Implemented on declaration lines |
 | Parent blocks in empty child templates | Server candidates/generation with unsaved source | Multiple-block picker, native preview and undo |
 | Administration module | Compose server module and index-component generators | Locale/menu registration and entry-point import in one action |
-| Live templates | Declarative OpenIDEA snippets | PHP, Twig, JS and XML |
+| Completion templates | Project-scoped snippet completion provider | PHP, Twig, JS, XML and Markdown |
 | DAL entity designer | Typed entity-schema workflow and dedicated UI needed | Not implemented |
 | New-project installer | PhpStorm-specific project wizard | Not implemented |
 | Translation insertion/extraction, core block history | Direct server requests and native editor surfaces | Implemented; unsupported versioned JSON edits rejected |
@@ -43,6 +43,8 @@ The Go server owns framework parsing, indexing and generation. Rust supplies edi
 6. **Native FileAction is atomic and undoable.** Its create operation supports fail-if-existing semantics, and its edits use UTF-16 ranges. The adapter validates local URIs, root containment, resource operations, duplicate targets, ranges and version representability before previewing. The host enforces real filesystem containment and applies the whole edit as one transaction. FileAction cannot retain server document versions, so those edits are rejected.
 7. **Server-issued client commands are distinct from LSP execute commands.** OpenIDEA plugin actions are namespaced; a manifest action is not automatically an implementation of `shopware.twig.extendBlock`. Initializing with an empty supported-command list makes the server hide unsupported command-backed presentations. Direct custom requests power the explicitly implemented workflows.
 8. **File-action resolution may lack window invocation context.** The host invokes resolution without a project-bound window. Resolve the project with `host::project_of(document.path)`, falling back to invocation context. SDK mocks with a default root previously hid this issue; regression tests now remove the invoking root and test multiple projects.
+9. **Resolution is not an interactive command.** The runtime sets a separate action prompt client, allowing pickers, single-line input and confirmation. It still rejects `open_diff`/`open_file_diff` through `require_window` → `require_interactive`. SDK mocks do not reproduce that restriction. Direct Alt+Enter actions therefore use confirmation summaries; commands can open diffs and prepare a native action for the next Alt+Enter. Historical comparisons are command-only.
+10. **Static file templates and snippets are global.** They have no project predicate in API 1.20. Scoped completion and document providers, plus a per-window `plugin.sidworks.shopware6.active` context key for menus/commands, keep Shopware tooling out of other projects.
 
 ## Validation and release approach
 

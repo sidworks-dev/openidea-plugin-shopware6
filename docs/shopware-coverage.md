@@ -4,7 +4,7 @@ Compared on 2026-12-03 with the [official Shopware development-tooling guide](ht
 
 | Area | Available here | Remaining work |
 | --- | --- | --- |
-| Scaffolding | 22 catalog generators: plugin, config, migration, task, app files, Administration, CMS and Symfony files | Dedicated project-tree wizard; editable overrides for server generator templates |
+| Scaffolding | 22 catalog generators; editor and project-tree Shopware menus; previews from commands followed by one native Apply prepared action | Editable overrides for server generator templates |
 | Administration module | Dedicated action creates registration, index component, Twig/SCSS, locale JSON/registration, navigation and main.js import | Test against each project's Administration build and installed Shopware version |
 | Administration extensions | Component generator supports register/extend/override; Twig block override action | Dedicated contextual method override dialog |
 | Events | Subscriber generator in New File | Event-class intention with plugin selection and service registration |

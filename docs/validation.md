@@ -6,7 +6,7 @@ Validated on 2026-12-03, macOS arm64, Rust 1.94.0.
 | --- | --- |
 | `cargo fmt --check` | Pass |
 | `cargo clippy --locked --all-targets -- -D warnings` | Pass |
-| `cargo test --locked` | 33 tests passed |
+| `cargo test --locked` | 38 tests passed |
 | `python3 -m unittest discover -s tests -v` | 24 tests passed, including versioning, changelog extraction, atomic release pushes to a local test remote and release-package checks |
 | `python3 scripts/build.py` | WASI Preview 2 component and unsigned `.oiplugin` built |
 | Official OpenIDEA 0.1.57 CLI, plugin API 1.20 | Folder and packaged plugin accepted |
@@ -15,10 +15,24 @@ Validated on 2026-12-03, macOS arm64, Rust 1.94.0.
 | Extracted release setup bundle | Checksums verified; standalone install, doctor and removal passed without Rust |
 | Real Shopware LSP 0.3.61 protocol smoke test | Passed |
 
-The official Linux x64 CLI was run in a Debian container on the macOS host. Its release-asset SHA-256 was verified before execution. It accepted 17 commands, eight menus, three file templates, one code-action provider and four snippet files. Required capabilities are project/server access and editor read/write; PHP/DDEV execution is optional.
+The official Linux x64 CLI was run in a Debian container on the macOS host. Its release-asset SHA-256 was verified before execution. It accepted 19 commands, 12 menus and one provider for code actions and completion. Global file templates and snippet contributions have been replaced with scoped generators and completion. Required capabilities are events, project/server access and editor read/write; PHP/DDEV execution is optional.
 
 The actual Shopware LSP test verified integration protocol 1 and its catalog of 23 scaffold definitions (22 workspace-edit generators plus the entity-schema workflow). It also verified indexed snippets, routes, services, extensions, Twig completion/navigation, parent-block choices in extends-only and unsaved child templates, parent generation, template search, translation creation, Administration module/component artifacts and non-writing previews.
 
-New SDK-host regressions reproduce an action without invoking-window context, choose the correct document project with multiple tabs, preserve unsaved text/CRLF, test cancellation/stale source, compose a usable Administration module, insert/extract translations and check DDEV/PHP arguments and denied permission recovery. They do not execute Shopware console tasks. The 0.1.0 setup/standalone-bundle checks above remain applicable: the language adapter and server version are unchanged in 0.2.0.
+SDK-host regressions reproduce an action without invoking-window context, choose the correct document project with multiple tabs, preserve unsaved text/CRLF, test cancellation/stale source, compose a usable Administration module, insert/extract translations and check DDEV/PHP arguments and denied permission recovery. The 0.2.1 regressions also cover resolution without diff tabs, prepared native actions, collisions after preview, metadata detection and suppression of actions/completion in other projects. They do not execute Shopware console tasks. The earlier setup/standalone-bundle checks above remain applicable: the language adapter and server version are unchanged in 0.2.1.
 
-The tests do not establish full desktop interaction, a production Shopware project's complete feature coverage, Windows/Linux desktop behavior, or remote-development parity. Those need acceptance testing in the corresponding environments. CI repeats source/package validation and the real server smoke test on Linux.
+## OpenIDEA desktop checks
+
+The installed 0.2.1 component was checked against the local build and exercised in OpenIDEA 0.1.57 on macOS, using a separate temporary Shopware fixture window. The fixture contains synthetic vendor templates and Composer metadata, with the real Shopware LSP indexing it.
+
+| Workflow | Observed result |
+| --- | --- |
+| Parent block override from an extends-only child | Alt+Enter offered the action, displayed both parent blocks, accepted a selection and showed the file summary without the previous prompt-context error |
+| Apply, save and undo the parent block insertion | Generated the selected block; one editor Undo and save restored the original file exactly |
+| New Administration Module command | Accepted the target, name, type, color and icon; opened seven diff previews while the destination remained empty |
+| Apply prepared Administration Module | Alt+Enter offered the prepared action and created all seven files; inspected the component import, locale registrations, navigation and single main.js import; generated JSON parsed successfully |
+| Project metadata changes to plain PHP | Find Action returned no Shopware commands with “Include disabled actions” unchecked, even while the server still had the earlier Shopware fixture indexed |
+
+These are targeted desktop regression checks, not a complete GUI acceptance pass. Full multi-file Undo/Redo, every generator and translation dialog, contextual-menu switching between separate projects, console execution, historical version comparisons and the compiled Administration page still need the [acceptance checklist](testing.md). In particular, a generated module must be built and opened in a complete Shopware installation before claiming application-level compatibility.
+
+The tests do not establish a production Shopware project's complete feature coverage, Windows/Linux desktop behavior or remote-development parity. CI repeats source/package validation and the real server smoke test on Linux.

@@ -16,7 +16,9 @@ With the official `openidea-plugin` CLI installed, `python3 scripts/build.py --c
 
 The smoke test copies the fixture to a temporary directory, runs the actual LSP over stdio, and verifies project detection, the integration catalog, snippets, routes, services, extensions, Twig completion/navigation, parent-block choices, template generation/search, translation creation, Administration module/component files and non-writing previews. It does not need a database or execute Shopware PHP.
 
-SDK-host tests cover missing invocation context, multiple projects, unsaved/CRLF templates, cancellation, stale sources, module composition, translation ranges and optional console permissions. Console command tests check argument vectors; they never execute PHP or DDEV. Use the [acceptance checklist](testing.md) for application and build checks.
+SDK-host tests cover missing invocation context, multiple projects, unsaved/CRLF templates, cancellation, stale sources, module composition, translation ranges, project-scoped completion and optional console permissions. Console command tests check argument vectors; they never execute PHP or DDEV. Use the [acceptance checklist](testing.md) for application and build checks and [validation notes](validation.md) for the actual desktop checks performed.
+
+FileAction resolution has a restricted prompt context in OpenIDEA: pickers, single-line inputs and confirmation work there, but opening diff tabs requires a command or event invocation. Keep direct action review to a file summary. Commands can open full previews and prepare a native FileAction for subsequent application. Preserve regression coverage for both paths; SDK mocks alone do not enforce every desktop invocation restriction.
 
 The setup bundle contains the plugin package, the setup script, compatibility definitions, licenses and documentation. No Rust toolchain is required to use it. Both downloads receive SHA-256 checksums. Read [releases.md](releases.md) for the version and changelog workflow.
 

@@ -4,11 +4,22 @@ All notable changes to Shopware 6 OpenIDEA Plugin. Newest first; GitHub releases
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-03
+
+### Added
+
+- Sign published plugin packages as Sidworks with Ed25519 and verify the signature against the committed publisher public key before release.
+- Prepare the community marketplace submission and document the plugin's capabilities and external language-server setup.
+
+### Changed
+
+- Keep project examples generic in release notes and validation documentation.
+
 ## [0.2.2] - 2026-12-03
 
 ### Fixed
 
-- Show Shopware menus immediately in installed Shopware projects, including Carclean, when no editor is open. Per-window workspace markers recognize both split and monolithic Shopware installations without waiting for a language server or editor-focus event.
+- Show Shopware menus immediately in installed Shopware projects when no editor is open. Per-window workspace markers recognize both split and monolithic Shopware installations without waiting for a language server or editor-focus event.
 - Refresh metadata-based menu visibility after project actions and file closure. Unrelated projects remain excluded.
 
 ## [0.2.1] - 2026-12-03

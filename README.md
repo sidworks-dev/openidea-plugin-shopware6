@@ -63,7 +63,7 @@ Then:
 3. Review its project, language-server and editor permissions. Console execution permissions are optional.
 4. Open and trust your Shopware project, open a PHP or Twig file, and let the initial index finish.
 
-Setup downloads the pinned Shopware LSP executable for your platform and verifies its checksum. It adds the server to OpenIDEA's language definitions, which is currently required to connect a plugin to built-in PHP and Twig support. The local package is unsigned; OpenIDEA shows that status when installing.
+Setup downloads the pinned Shopware LSP executable for your platform and verifies its checksum. It adds the server to OpenIDEA's language definitions, which is currently required to connect a plugin to built-in PHP and Twig support. Releases from 0.2.3 are signed by Sidworks. Development builds are unsigned; OpenIDEA shows the signer and permissions before installing.
 
 Already have Shopware LSP installed? Use `python3 scripts/setup.py install --server /absolute/path/to/shopware-lsp`. Portable profiles, existing language settings and removal are covered in the [setup guide](docs/setup.md).
 
@@ -90,7 +90,15 @@ Your project's `.config/shopware/lsp.yaml` controls Shopware LSP. Base language 
 
 Each [release](https://github.com/sidworks-dev/openidea-plugin-shopware6/releases) includes the plugin, a setup bundle, checksums and readable release notes from [CHANGELOG.md](CHANGELOG.md). The plugin's **What's New** shows the same changelog.
 
-Install the new `.oiplugin` through OpenIDEA. When a release changes the language adapter or server version, run the old bundle's `scripts/setup.py uninstall`, then run setup from the new bundle and restart OpenIDEA. Original language settings are restored on removal. The plugin is not listed in the marketplace yet, so updates are installed manually.
+Install the new `.oiplugin` through OpenIDEA. When a release changes the language adapter or server version, run the old bundle's `scripts/setup.py uninstall`, then run setup from the new bundle and restart OpenIDEA. Original language settings are restored on removal. The community marketplace submission is pending review. Until it is listed, install updates from the release packages; after listing, OpenIDEA can offer marketplace updates.
+
+## Permissions
+
+- **`lsp:shopware-lsp`** sends framework-analysis and scaffold requests to the local Shopware Language Server. Generated changes return for review before OpenIDEA applies them. This permission is required for the framework integration.
+- **`process:ddev` / `process:php`** are optional. They start the console task you select in your project, such as cache clear or theme compilation, and show its output in a terminal. They allow running project PHP code; decline them if you only want editor features.
+- **`project.read`, `editor.read`, `editor.write` and `events`** read project metadata, inspect the focused document, apply confirmed edits and keep project-specific menus current.
+
+Shopware LSP is installed separately using the setup bundle. Installing the plugin from the marketplace alone does not install its language-server adapter.
 
 ## Requirements
 

@@ -7,17 +7,18 @@ Validated on 2026-12-03, macOS arm64, Rust 1.94.0.
 | `cargo fmt --check` | Pass |
 | `cargo clippy --locked --all-targets -- -D warnings` | Pass |
 | `cargo test --locked` | 40 tests passed |
-| `python3 -m unittest discover -s tests -v` | 24 tests passed, including versioning, changelog extraction, atomic release pushes to a local test remote and release-package checks |
+| `python3 -m unittest discover -s tests -v` | 28 tests passed, including versioning, changelog extraction, atomic release pushes, signing safeguards and release-package checks |
 | `python3 scripts/build.py` | WASI Preview 2 component and unsigned `.oiplugin` built |
 | Official OpenIDEA 0.1.57 CLI, plugin API 1.20 | Folder and packaged plugin accepted |
 | Default setup download into isolated configuration directory | Pinned archive downloaded, SHA-256 verified, 14 language definitions registered; doctor passed |
 | Setup with a custom executable and subsequent removal | Passed in isolated configuration directory |
 | Extracted release setup bundle | Checksums verified; standalone install, doctor and removal passed without Rust |
 | Real Shopware LSP 0.3.61 protocol smoke test | Passed |
+| Sidworks release signing with the official CLI | Signed package accepted; official indexer verified the Ed25519 signature against the committed public key; setup bundle contains the same signed package |
 
 The official Linux x64 CLI was run in a Debian container on the macOS host. Its release-asset SHA-256 was verified before execution. It accepted 19 commands, 12 menus and one provider for code actions and completion. Global file templates and snippet contributions have been replaced with scoped generators and completion. Required capabilities are events, project/server access and editor read/write; PHP/DDEV execution is optional.
 
-The 0.2.2 regressions verify detection of installed core files without Composer metadata or an editor, and metadata visibility refresh after project actions without an editor. The manifest also uses OpenIDEA's native per-window workspace predicates; activation has no window context and cannot initialize those flags itself. Carclean's actual Composer metadata and installed `vendor/shopware/core/Kernel.php` were checked read-only and both identify Shopware 6.
+The 0.2.2 regressions verify detection of installed core files without Composer metadata or an editor, and metadata visibility refresh after project actions without an editor. The manifest also uses OpenIDEA's native per-window workspace predicates; activation has no window context and cannot initialize those flags itself. A real Shopware project's Composer metadata and installed `vendor/shopware/core/Kernel.php` were checked read-only and both identify Shopware 6.
 
 The actual Shopware LSP test verified integration protocol 1 and its catalog of 23 scaffold definitions (22 workspace-edit generators plus the entity-schema workflow). It also verified indexed snippets, routes, services, extensions, Twig completion/navigation, parent-block choices in extends-only and unsaved child templates, parent generation, template search, translation creation, Administration module/component artifacts and non-writing previews.
 
@@ -27,7 +28,7 @@ SDK-host regressions reproduce an action without invoking-window context, choose
 
 The 0.2.2 package was installed through OpenIDEA's normal package chooser and permission dialog; its installed component matches the local build. Project-tree checks in the running application passed:
 
-- Carclean with all editor tabs closed: the Shopware submenu showed New File, New Administration Module, Project Overview and Run Console Task.
+- A real Shopware project with all editor tabs closed: the Shopware submenu showed New File, New Administration Module, Project Overview and Run Console Task.
 - A newly created temporary Shopware fixture, in a new project window where no file had ever been opened: the Shopware submenu was present immediately.
 - Switching to the Rust plugin repository with no editor tabs: the project-tree context menu contained no Shopware submenu.
 

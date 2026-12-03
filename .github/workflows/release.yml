@@ -1,0 +1,68 @@
+name: Release
+
+# Like SidTree: a version tag publishes packages with its CHANGELOG.md section.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build, for example v0.1.0
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ inputs.tag || github.ref }}
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate tag and extract changelog notes
+        run: |
+          python3 scripts/release.py --notes "$RELEASE_TAG" --output /tmp/release-notes.md
+          test "$(git rev-parse HEAD)" = "$(git rev-list -n 1 "$RELEASE_TAG")"
+      - uses: actions/download-artifact@v4
+        with:
+          name: shopware6-openidea
+          path: dist
+      - name: Verify release artifacts
+        working-directory: dist
+        run: sha256sum --check SHA256SUMS
+      - name: Publish release
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists; keeping published assets and notes unchanged."
+            exit 0
+          fi
+          version="${RELEASE_TAG#v}"
+          flags=()
+          if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$RELEASE_TAG" \
+            "dist/sidworks.shopware6-$version.oiplugin" \
+            "dist/shopware6-openidea-$version-setup.zip" \
+            dist/SHA256SUMS \
+            --verify-tag --title "Shopware 6 Toolbox $version" \
+            --notes-file /tmp/release-notes.md "${flags[@]}"

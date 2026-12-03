@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Build a reproducible unsigned .oiplugin; optionally validate with the official CLI."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import shutil
 import subprocess
-import tomllib
 import zipfile
+from release import metadata
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -17,27 +18,40 @@ def main():
     args = parser.parse_args()
     if args.check and not shutil.which("openidea-plugin"):
         parser.error("--check requires the official openidea-plugin tool on PATH")
+    version, manifest = metadata(ROOT)
     subprocess.run(["cargo", "build", "--locked", "--release", "--target", "wasm32-wasip2"], cwd=ROOT, check=True)
-    manifest = tomllib.loads((ROOT / "plugin.toml").read_text())
     distribution = ROOT / "dist"
     distribution.mkdir(exist_ok=True)
     component = ROOT / manifest["wasm"]
     shutil.copyfile(ROOT / "target/wasm32-wasip2/release/openidea_plugin_shopware6.wasm", component)
-    files = ["plugin.toml", manifest["wasm"], "README.md", "LICENSE", "NOTICE"]
+    files = ["plugin.toml", manifest["wasm"], "README.md", "LICENSE", "NOTICE", manifest["change-notes-file"]]
     for snippet in manifest["contributes"]["snippets"]:
         path = snippet["path"]
         json.loads((ROOT / path).read_text())
         files.append(path)
     package = distribution / f"{manifest['id']}-{manifest['version']}.oiplugin"
-    with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
-        for path in sorted(files):
-            info = zipfile.ZipInfo(path, date_time=(1980, 1, 1, 0, 0, 0))
-            info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o100644 << 16
-            bundle.writestr(info, (ROOT / path).read_bytes())
+    archive(package, {path: ROOT / path for path in files})
     if args.check:
         subprocess.run(["openidea-plugin", "check", str(package)], cwd=ROOT, check=True)
+    setup_bundle = distribution / f"shopware6-openidea-{version}-setup.zip"
+    setup_files = [ROOT / path for path in ["plugin.toml", "VERSION", "README.md", "CHANGELOG.md", "LICENSE", "NOTICE", "scripts/setup.py", ".github/assets/readme/sidworks-logo.png"]]
+    setup_files += [path for directory in ["compat", "docs"] for path in (ROOT / directory).rglob("*") if path.is_file()]
+    setup_files.append(package)
+    prefix = f"shopware6-openidea-{version}/"
+    archive(setup_bundle, {prefix + path.relative_to(ROOT).as_posix(): path for path in setup_files})
+    checksums = "".join(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n" for path in [package, setup_bundle])
+    (distribution / "SHA256SUMS").write_text(checksums)
     print(package)
+    print(setup_bundle)
+
+
+def archive(destination, files):
+    with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+        for name, path in sorted(files.items()):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o100644 << 16
+            bundle.writestr(info, path.read_bytes())
 
 
 if __name__ == "__main__":

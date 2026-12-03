@@ -194,7 +194,8 @@ def install(config_dir, server=None, profile="framework"):
         (config_dir / STATE).unlink()
         raise
     print(f"Installed Shopware LSP into {len(records)} language definitions at {config_dir}")
-    print("Restart OpenIDEA, install dist/sidworks.shopware6-0.1.0.oiplugin and review its permissions.")
+    plugin = tomllib.loads((ROOT / "plugin.toml").read_text())
+    print(f"Restart OpenIDEA, install dist/{plugin['id']}-{plugin['version']}.oiplugin and review its permissions.")
 
 
 def uninstall(config_dir):

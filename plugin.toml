@@ -5,6 +5,7 @@ description = "Shopware 6 and Symfony tooling powered by Shopware LSP: routes, s
 authors = ["Sidworks"]
 homepage = "https://github.com/sidworks-dev/openidea-plugin-shopware6"
 license = "MIT"
+change-notes-file = "CHANGELOG.md"
 categories = ["frameworks"]
 engines.openidea = "^1.20"
 wasm = "dist/plugin.wasm"

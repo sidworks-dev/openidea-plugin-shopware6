@@ -1,18 +1,32 @@
 name: Validate and package
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   plugin:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python3 scripts/release.py --check
       - name: Install pinned Rust toolchain
         run: rustup show active-toolchain
       - run: cargo fmt --check
@@ -36,5 +50,7 @@ jobs:
           name: shopware6-openidea
           path: |
             dist/*.oiplugin
-            dist/plugin.wasm
+            dist/*-setup.zip
+            dist/SHA256SUMS
+          retention-days: 14
           if-no-files-found: error

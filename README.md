@@ -1,114 +1,113 @@
-# Shopware 6 Toolbox for OpenIDEA
+<div align="center">
 
-Shopware 6 and Symfony tooling for [OpenIDEA](https://github.com/l0ng-ai/openidea), using the same [Shopware Language Server](https://github.com/shopware/shopware-lsp) as the current PhpStorm Toolbox integration.
+<a href="https://sidworks.nl"><img src=".github/assets/readme/sidworks-logo.png" alt="Sidworks" width="72"></a>
 
-This is an independent Sidworks plugin. The first release is a working preview, with a Rust WebAssembly component, live templates, a reversible language-server installer, and an installable `.oiplugin` build. It is not listed in the OpenIDEA marketplace.
+# Shopware 6 Toolbox
 
-## Features
+**Your Shopware project, connected in OpenIDEA.**
 
-- Shopware/Symfony completion, navigation, references, diagnostics, hover, code actions and other standard LSP features supported by the host and server.
-- Find Action commands to browse routes, locate services, browse Storefront/Administration snippets and extensions, check the integration, and rebuild the index.
-- **New File…** code action driven by the server's scaffold catalog: plugin skeletons, configuration, migrations, scheduled tasks, Administration components/modules, CMS blocks/elements, apps, Symfony controllers/commands/tests and service configuration.
-- **Extend block…** code action on Storefront Twig block declarations.
-- Native diff previews before generation, then atomic file creation/edits with one undo step. Existing files are never silently overwritten.
-- PHP, Twig, Administration JavaScript and XML live templates, with `sw-` prefixes.
+Follow routes, find services, complete snippets and extend Twig blocks.<br>
+Shopware and Symfony knowledge, right where you write code.
 
-See [research and the feature comparison](docs/research.md) for what is implemented and what remains specific to PhpStorm.
+[![Build](https://github.com/sidworks-dev/openidea-plugin-shopware6/actions/workflows/ci.yml/badge.svg)](https://github.com/sidworks-dev/openidea-plugin-shopware6/actions/workflows/ci.yml)
+[![OpenIDEA](https://img.shields.io/badge/OpenIDEA-0.1.57%2B-7c3aed?labelColor=24292f)](#requirements)
+[![Shopware](https://img.shields.io/badge/Shopware-6-7c3aed?labelColor=24292f)](#what-you-get)
+[![Releases](https://img.shields.io/badge/Releases-download-7c3aed?labelColor=24292f)](https://github.com/sidworks-dev/openidea-plugin-shopware6/releases)
 
-## Install from source
+[Why](#why-this-toolbox) · [Features](#what-you-get) · [Install](#install) · [Use](#everyday-use) · [Updates](#updates) · [Build](#building-from-source)
 
-Requires **OpenIDEA 0.1.57 or newer with plugin API 1.20**, **Python 3.11+**, and Rust via [rustup](https://rustup.rs). `rust-toolchain.toml` pins Rust 1.94 and the WASI component target. PHP, Composer, Node and Go are not required to build this editor plugin. A real Shopware project's own dependencies are needed for complete application analysis.
+</div>
+
+<br>
+
+## Why this toolbox?
+
+A Shopware project connects PHP classes to services, routes, Twig templates, snippets and Administration components. Following those connections by hand takes you out of the code you are working on.
+
+This toolbox brings that framework knowledge into [OpenIDEA](https://github.com/l0ng-ai/openidea), using [Shopware Language Server](https://github.com/shopware/shopware-lsp), the same engine used by the current PhpStorm Toolbox integration. Analysis runs locally and follows your project's files.
+
+## What you get
+
+- **Find the source.** Jump from routes, snippet keys, services and template references to their definitions.
+- **Complete the framework.** Shopware and Symfony completion, hover, references and diagnostics alongside OpenIDEA's language support.
+- **Browse your project.** Search routes, locate a service, inspect extensions and look through Storefront or Administration snippets from Find Action.
+- **Create the next file.** Generate plugin skeletons, migrations, scheduled tasks, Administration components, CMS blocks, Symfony commands and more from the server's scaffold catalog.
+- **Extend a Twig block.** Pick the destination plugin and let the server create the Storefront override.
+- **See the changes first.** Generated files open in native diff tabs; applying the code action gives you one undo step for the whole change.
+- **Less repetitive typing.** PHP, Twig, Administration JavaScript and XML live templates, all with `sw-` prefixes.
+- **Keep your settings.** Setup extends existing language definitions and keeps a backup for removal.
+
+This first release is a working preview. The visual DAL entity designer and several PhpStorm-specific dialogs are follow-up work. See the [feature comparison](docs/research.md) and [validation notes](docs/validation.md) for the exact coverage.
+
+## Install
+
+**Download the setup bundle** from the latest [release](https://github.com/sidworks-dev/openidea-plugin-shopware6/releases/latest), then extract it. The same bundle works on macOS, Linux and Windows; Rust is only needed when building from source.
+
+From the extracted folder, run:
+
+```sh
+python3 scripts/setup.py install
+```
+
+On Windows, use `py -3` if `python3` is not available.
+
+Then:
+
+1. Restart OpenIDEA.
+2. Open **Settings → Plugins → Install Plugin from Package File…** and select the `.oiplugin` in the bundle's `dist` folder.
+3. Review its project and language-server permissions.
+4. Open and trust your Shopware project, open a PHP or Twig file, and let the initial index finish.
+
+Setup downloads the pinned Shopware LSP executable for your platform and verifies its checksum. It adds the server to OpenIDEA's language definitions, which is currently required to connect a plugin to built-in PHP and Twig support. The local package is unsigned; OpenIDEA shows that status when installing.
+
+Already have Shopware LSP installed? Use `python3 scripts/setup.py install --server /absolute/path/to/shopware-lsp`. Portable profiles, existing language settings and removal are covered in the [setup guide](docs/setup.md).
+
+## Everyday use
+
+| You want to… | Do this |
+| --- | --- |
+| Find a route, service, snippet or extension | Open Find Action (`⌘⇧A` / `Ctrl+Shift+A`) and search **Shopware:** |
+| Generate a file | Open a project file, press **Alt+Enter**, choose **Shopware: New File…** |
+| Extend a Storefront block | Put the caret on its `{% block ... %}` declaration, press **Alt+Enter**, choose **Extend block…** |
+| Expand a live template | Type `sw-` in PHP, Twig, JavaScript or XML and use completion/Tab |
+| Check the connection | Run **Shopware: Server Status and Capabilities** |
+
+Your project's `.config/shopware/lsp.yaml` controls Shopware LSP. Base language support, debugging and terminal tools remain part of OpenIDEA. The default framework profile works alongside a PHP server such as Intelephense.
+
+## Updates
+
+Each [release](https://github.com/sidworks-dev/openidea-plugin-shopware6/releases) includes the plugin, a setup bundle, checksums and readable release notes from [CHANGELOG.md](CHANGELOG.md). The plugin's **What's New** shows the same changelog.
+
+Install the new `.oiplugin` through OpenIDEA. When a release changes the language adapter or server version, run the old bundle's `scripts/setup.py uninstall`, then run setup from the new bundle and restart OpenIDEA. Original language settings are restored on removal. The toolbox is not listed in the marketplace yet, so updates are installed manually.
+
+## Requirements
+
+- OpenIDEA **0.1.57+**, with plugin API **1.20**.
+- **Python 3.11+** for setup.
+- macOS on Apple Silicon or Intel, Linux arm64/x64, or Windows x64, matching the upstream Shopware LSP binaries.
+- A Shopware 6 or Symfony project. Install its normal dependencies for complete application analysis.
+
+## Building from source
 
 ```sh
 git clone https://github.com/sidworks-dev/openidea-plugin-shopware6.git
 cd openidea-plugin-shopware6
 python3 scripts/build.py
-python3 scripts/setup.py install
 ```
 
-Then:
+Rust via rustup is required; the repository pins the toolchain and WebAssembly target. The build creates the `.oiplugin`, setup bundle and `SHA256SUMS` in `dist`. [GitHub Actions](https://github.com/sidworks-dev/openidea-plugin-shopware6/actions) builds them on every push to `main` and pull request.
 
-1. Restart OpenIDEA so it reads the updated language definitions.
-2. Go to **Settings → Plugins → Install Plugin from Package File…**, and choose `dist/sidworks.shopware6-0.1.0.oiplugin`. The local package is unsigned; OpenIDEA shows that status when installing.
-3. Review the plugin's `project.read` and `lsp:shopware-lsp` permissions in OpenIDEA.
-4. Open and trust a Shopware/Symfony project, then open a PHP, Twig, XML or other supported file. Allow the initial index to finish.
-5. Run **Shopware: Server Status and Capabilities** through Find Action (`⌘⇧A` / `Ctrl+Shift+A`).
-
-The installer downloads **Shopware LSP 0.3.61**, verifies the archive against the SHA-256 digest pinned in this repository, and installs the binary in a versioned cache. Supported upstream binaries: macOS arm64/x64, Linux arm64/x64, Windows x64. These are upstream preview builds; system/CPU requirements follow Shopware LSP.
-
-Use an existing or remote-machine executable instead:
+To release, commit your notes under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) and run:
 
 ```sh
-python3 scripts/setup.py install --server /absolute/path/to/shopware-lsp
+python3 scripts/release.py 0.2.0 --dry-run
+python3 scripts/release.py 0.2.0
 ```
 
-No files in your Shopware project are changed during setup.
+The helper updates versions, commits, tags and pushes. GitHub Actions checks the code, builds the downloads and publishes the release with its changelog notes. See the [release guide](docs/releases.md) and [development checks](docs/development.md).
 
-## Why there is a setup script
+## Credits
 
-OpenIDEA's current plugin API allows adding new languages, but does not let a plugin attach a language server to existing built-in languages. Declaring a second PHP/Twig language would be ignored by the host.
+Built with ❤️ by [Sidworks](https://sidworks.nl).
 
-The installer adds a `shopware-lsp` server entry to user language definitions for PHP, Twig, XML, YAML, JSON, HTML, JavaScript/JSX, TypeScript/TSX, Vue, SCSS, dotenv and Dockerfile. Existing definitions are extended; when absent, it starts from the complete OpenIDEA 0.1.57 definition, preserving syntax highlighting, other language servers, formatters and the PHP debugger.
-
-Original bytes are backed up in `shopware6-language-setup.json` in OpenIDEA's configuration directory. Installation is idempotent. Setup and removal refuse to overwrite definitions edited after installation. Keep the backup until removal. User overrides replace built-in definitions, so after an OpenIDEA upgrade uninstall/reinstall to refresh these snapshots when this repository updates its compatibility files.
-
-The default `framework` presentation adds Shopware/Symfony intelligence alongside your existing base language servers. Install PHP support such as Intelephense through OpenIDEA for generic PHP completion. To let Shopware LSP provide its full PHP presentation instead, uninstall first and reinstall with `--profile full`; configure other PHP servers to avoid duplicate results.
-
-Servers start only below a project marker. Shopware LSP then verifies Composer/app/Symfony metadata and declines unsupported projects. The language adapter is global; unrelated Composer projects may initialize an inactive server. A committed `.config/shopware/lsp.yaml` can explicitly opt a project in. Do not opt unrelated projects in globally.
-
-## Usage
-
-**Browse:** use Find Action and search `Shopware:`. Results open the source definition. Service lookup accepts an exact service ID or fully qualified PHP class. Snippet searches show translation values; route searches show paths and controllers.
-
-**Generate:** open a supported file in the project, press **Alt+Enter**, and select **Shopware: New File…**. Choose a scaffold, an existing absolute target directory, a name, and its options. For a plugin skeleton choose its parent directory (for example `custom/plugins`). For other scaffolds choose the appropriate existing source directory. Review the diff tabs and confirm to apply the entire native code action. Cancelling leaves the project unchanged. This first version exposes generation through editor code actions rather than a project-tree wizard.
-
-**Extend a Twig block:** place the caret on a `{% block ... %}` declaration in `Resources/views/storefront/…`, press **Alt+Enter**, select **Shopware: Extend block…**, choose the destination plugin, and review the diff. The server owns template inheritance and paths.
-
-**Live templates:** type a `sw-` prefix in PHP, Twig, JavaScript or XML, and use completion/Tab. Templates also appear in OpenIDEA's Live Templates settings. PHP method templates belong inside the relevant class; import the referenced Shopware/Symfony types as usual.
-
-**Configuration:** Shopware's committed `.config/shopware/lsp.yaml` remains authoritative. See [upstream configuration documentation](https://github.com/shopware/shopware-lsp/blob/main/docs/reference.md#project-configuration). This plugin does not create that file or execute `bin/console`.
-
-## Diagnose or remove
-
-```sh
-python3 scripts/setup.py doctor
-python3 scripts/setup.py uninstall
-```
-
-Restart OpenIDEA after removal and remove the plugin in Settings → Plugins. The verified binary cache is retained and can be deleted separately after it is no longer in use.
-
-For a portable installation or a test profile, pass the **exact configuration directory**:
-
-```sh
-python3 scripts/setup.py install --config-dir /path/to/ai.l0ng.openidea
-python3 scripts/setup.py doctor --config-dir /path/to/ai.l0ng.openidea
-python3 scripts/setup.py uninstall --config-dir /path/to/ai.l0ng.openidea
-```
-
-The default respects `OPENIDEA_CONFIG_DIR` (OpenIDEA appends `ai.l0ng.openidea` to that environment variable), then the OS configuration location. Portable `openidea.properties` files are not automatically discovered; use `--config-dir`. For remote development run setup on the machine that starts the server and use an executable path accessible there; the initial validation here covers local development.
-
-If the server is not running, check setup with `doctor`, restart OpenIDEA, open a project file and check **Languages & Frameworks → Language Servers**. An executable download does not start a server by itself. Unsupported projects remain inactive. Inspect OpenIDEA's logs if indexing fails.
-
-## Development and verification
-
-```sh
-cargo fmt --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked
-python3 -m unittest discover -s tests -v
-python3 scripts/build.py
-python3 scripts/smoke_lsp.py --server /absolute/path/to/shopware-lsp
-```
-
-The smoke test copies the fixture to a temporary directory, runs the actual LSP over stdio, and verifies project detection, the integration catalog, snippets, routes, services, extensions, Twig completion/navigation, and scaffold/block override previews. It never uses an application database or executes Shopware PHP.
-
-For official package validation, install the `openidea-plugin` tool matching OpenIDEA 0.1.57 and run `python3 scripts/build.py --check` or `openidea-plugin check dist/sidworks.shopware6-0.1.0.oiplugin`. CI verifies the pinned official Linux CLI, runs these checks, tests the real upstream server, and uploads an unsigned package as a workflow artifact. No marketplace publishing or automatic release is configured.
-
-## Current limits
-
-- No visual DAL entity designer or new-project wizard yet. Entity-schema workflows are excluded from the scaffold picker.
-- The adapter advertises no server-issued **client commands**. Standard edits and server commands remain available; custom command-backed presentations such as Administration override dialogs, snippet extraction dialogs and block comparison are withheld by the server. The plugin's own Twig override action uses the direct server API.
-- Server edits with document versions, destructive file operations or overwrite/skip semantics are rejected. The current SDK's file actions cannot carry expected server document versions. Close an open destination template and retry an override if a versioned edit is rejected.
-- Native mock tests, actual protocol tests and the official package validator cover this release. A full desktop interaction test against a real Shopware installation is still needed; validation does not establish feature-for-feature PhpStorm parity or remote-development parity.
-
-MIT for this project; see [NOTICE](NOTICE) and `compat/` for upstream licenses.
+Powered by [OpenIDEA](https://github.com/l0ng-ai/openidea) and [Shopware Language Server](https://github.com/shopware/shopware-lsp). An independent Sidworks project, licensed under [MIT](LICENSE); upstream licenses are listed in [NOTICE](NOTICE).

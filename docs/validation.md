@@ -6,7 +6,7 @@ Validated on 2026-12-03, macOS arm64, Rust 1.94.0.
 | --- | --- |
 | `cargo fmt --check` | Pass |
 | `cargo clippy --locked --all-targets -- -D warnings` | Pass |
-| `cargo test --locked` | 38 tests passed |
+| `cargo test --locked` | 40 tests passed |
 | `python3 -m unittest discover -s tests -v` | 24 tests passed, including versioning, changelog extraction, atomic release pushes to a local test remote and release-package checks |
 | `python3 scripts/build.py` | WASI Preview 2 component and unsigned `.oiplugin` built |
 | Official OpenIDEA 0.1.57 CLI, plugin API 1.20 | Folder and packaged plugin accepted |
@@ -17,11 +17,19 @@ Validated on 2026-12-03, macOS arm64, Rust 1.94.0.
 
 The official Linux x64 CLI was run in a Debian container on the macOS host. Its release-asset SHA-256 was verified before execution. It accepted 19 commands, 12 menus and one provider for code actions and completion. Global file templates and snippet contributions have been replaced with scoped generators and completion. Required capabilities are events, project/server access and editor read/write; PHP/DDEV execution is optional.
 
+The 0.2.2 regressions verify detection of installed core files without Composer metadata or an editor, and metadata visibility refresh after project actions without an editor. The manifest also uses OpenIDEA's native per-window workspace predicates; activation has no window context and cannot initialize those flags itself. Carclean's actual Composer metadata and installed `vendor/shopware/core/Kernel.php` were checked read-only and both identify Shopware 6.
+
 The actual Shopware LSP test verified integration protocol 1 and its catalog of 23 scaffold definitions (22 workspace-edit generators plus the entity-schema workflow). It also verified indexed snippets, routes, services, extensions, Twig completion/navigation, parent-block choices in extends-only and unsaved child templates, parent generation, template search, translation creation, Administration module/component artifacts and non-writing previews.
 
 SDK-host regressions reproduce an action without invoking-window context, choose the correct document project with multiple tabs, preserve unsaved text/CRLF, test cancellation/stale source, compose a usable Administration module, insert/extract translations and check DDEV/PHP arguments and denied permission recovery. The 0.2.1 regressions also cover resolution without diff tabs, prepared native actions, collisions after preview, metadata detection and suppression of actions/completion in other projects. They do not execute Shopware console tasks. The earlier setup/standalone-bundle checks above remain applicable: the language adapter and server version are unchanged in 0.2.1.
 
 ## OpenIDEA desktop checks
+
+The 0.2.2 package was installed through OpenIDEA's normal package chooser and permission dialog; its installed component matches the local build. Project-tree checks in the running application passed:
+
+- Carclean with all editor tabs closed: the Shopware submenu showed New File, New Administration Module, Project Overview and Run Console Task.
+- A newly created temporary Shopware fixture, in a new project window where no file had ever been opened: the Shopware submenu was present immediately.
+- Switching to the Rust plugin repository with no editor tabs: the project-tree context menu contained no Shopware submenu.
 
 The installed 0.2.1 component was checked against the local build and exercised in OpenIDEA 0.1.57 on macOS, using a separate temporary Shopware fixture window. The fixture contains synthetic vendor templates and Composer metadata, with the real Shopware LSP indexing it.
 
@@ -33,6 +41,6 @@ The installed 0.2.1 component was checked against the local build and exercised 
 | Apply prepared Administration Module | Alt+Enter offered the prepared action and created all seven files; inspected the component import, locale registrations, navigation and single main.js import; generated JSON parsed successfully |
 | Project metadata changes to plain PHP | Find Action returned no Shopware commands with “Include disabled actions” unchecked, even while the server still had the earlier Shopware fixture indexed |
 
-These are targeted desktop regression checks, not a complete GUI acceptance pass. Full multi-file Undo/Redo, every generator and translation dialog, contextual-menu switching between separate projects, console execution, historical version comparisons and the compiled Administration page still need the [acceptance checklist](testing.md). In particular, a generated module must be built and opened in a complete Shopware installation before claiming application-level compatibility.
+These are targeted desktop regression checks, not a complete GUI acceptance pass. Full multi-file Undo/Redo, every generator and translation dialog, console execution, historical version comparisons and the compiled Administration page still need the [acceptance checklist](testing.md). In particular, a generated module must be built and opened in a complete Shopware installation before claiming application-level compatibility.
 
 The tests do not establish a production Shopware project's complete feature coverage, Windows/Linux desktop behavior or remote-development parity. CI repeats source/package validation and the real server smoke test on Linux.

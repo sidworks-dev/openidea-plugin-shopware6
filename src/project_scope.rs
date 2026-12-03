@@ -1,6 +1,13 @@
 use openidea_plugin::{ContextValue, Error, Project, host, providers::Document};
 use serde_json::Value;
 
+// Keep these in sync with the workspaceContains predicates in plugin.toml.
+// The workbench evaluates them per project even before an editor is opened.
+pub const INSTALLED_CORE_MARKERS: &[&str] = &[
+    "vendor/shopware/core/Kernel.php",
+    "vendor/shopware/platform/src/Core/Kernel.php",
+];
+
 pub fn supported(project: &Project) -> bool {
     let Ok(root) = project.root() else {
         return false;
@@ -27,6 +34,12 @@ pub fn supported(project: &Project) -> bool {
                     .is_some_and(|deps| deps.keys().any(|name| name.starts_with("shopware/")))
             })
     }) {
+        return true;
+    }
+    if INSTALLED_CORE_MARKERS
+        .iter()
+        .any(|path| project.exists(&format!("{root}/{path}")).unwrap_or(false))
+    {
         return true;
     }
     project

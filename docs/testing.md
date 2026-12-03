@@ -1,8 +1,10 @@
 # Test the development workflows
 
-Use a Shopware development checkout with vendor dependencies installed. Update the package, confirm its permissions, open the shop root and wait for indexing. No reinstall of the language setup is necessary for 0.2.1: the server and adapter definitions are unchanged. Event access keeps project-specific menus current.
+Use a Shopware development checkout with vendor dependencies installed. Update the package, confirm its permissions, open the shop root and wait for indexing. No reinstall of the language setup is necessary for 0.2.2: the server and adapter definitions are unchanged. Event access keeps project-specific menus current.
 
 ## First checks
+
+Before opening a file, right-click the project root and confirm **Shopware → New File…**, **New Administration Module…**, **Project Overview** and **Run Console Task…** are present. Repeat after restarting OpenIDEA with no restored editor tabs. Check a plain PHP/Symfony project in another window: it must have no Shopware menu. Repeat after switching projects and after opening/closing all editor tabs.
 
 1. Run **Shopware: Project Overview**. Confirm the root, installed Shopware versions and server connection.
 2. Open a child Storefront template containing only `{% sw_extends '@Storefront/storefront/block/cms-block-text.html.twig' %}` and a blank line. Press Alt+Enter on the blank line. Choose **Override Parent Twig Blocks…**, select `block_text` or `block_text_inner`, confirm the selection with **OK**, review the file summary and apply. The selected blocks should appear without “Open a project first”. Undo once to remove the entire insertion.

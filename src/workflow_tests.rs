@@ -566,6 +566,55 @@ fn project_detection_accepts_shopware_plugins_core_packages_and_apps() {
 }
 
 #[test]
+fn installed_shopware_is_detected_without_composer_or_an_open_editor() {
+    let mock = MockHost::install().with_capabilities(&["project.read"]);
+    mock.set_project_root(Some("/project"));
+    let invocation = mock.invocation();
+    let project = invocation.project().unwrap();
+    assert!(invocation.editor().is_none());
+    assert!(!project_scope::supported(&project));
+    // Generic PHP files must not classify an unrelated project as Shopware.
+    mock.add_file("/project/src/Kernel.php", "<?php");
+    assert!(!project_scope::supported(&project));
+    mock.add_file("/project/vendor/shopware/core/Kernel.php", "<?php");
+    assert!(project_scope::supported(&project));
+    mock.set_project_root(Some("/monolithic"));
+    mock.add_file(
+        "/monolithic/vendor/shopware/platform/src/Core/Kernel.php",
+        "<?php",
+    );
+    assert!(project_scope::supported(
+        &mock.invocation().project().unwrap()
+    ));
+    let manifest = include_str!("../plugin.toml");
+    for when in manifest.lines().filter(|line| line.starts_with("when =")) {
+        for marker in project_scope::INSTALLED_CORE_MARKERS {
+            assert!(when.contains(&format!("workspaceContains:{marker}")));
+        }
+    }
+}
+
+#[test]
+fn project_events_refresh_visibility_without_an_editor_and_clear_other_projects() {
+    use openidea_plugin::{ActionPerformed, ActionSource};
+    let mock = host();
+    assert!(mock.invocation().editor().is_none());
+    let event = Event::ActionPerformed(ActionPerformed {
+        action: "project.open".into(),
+        title: "Open…".into(),
+        source: ActionSource::Menu,
+        shortcut: None,
+    });
+    let mut plugin = Shopware::default();
+    plugin.handle_events(std::slice::from_ref(&event), &mock.invocation());
+    assert_eq!(mock.context_keys().get("active"), Some(&true.into()));
+    mock.set_project_root(Some("/plain-php"));
+    mock.add_file("/plain-php/composer.json", r#"{"require":{"php":"^8.3"}}"#);
+    plugin.handle_events(&[event], &mock.invocation());
+    assert_eq!(mock.context_keys().get("active"), Some(&false.into()));
+}
+
+#[test]
 fn live_templates_keep_tab_stops_and_are_scoped_to_the_document_project() {
     use openidea_plugin::providers::Providers;
     let mock = host();

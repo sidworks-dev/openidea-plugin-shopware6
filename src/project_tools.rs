@@ -67,7 +67,7 @@ pub fn overview(project: &Project) -> Result<(), Error> {
             "{error}\n\nOpen a PHP or Twig file to start the language server.\n"
         )),
     }
-    content.push_str("\n## Useful actions\n\nUse Find Action and search `Shopware:`. The Tools menu is also available in the editor's context menu.\n\nConsole actions use DDEV when this project contains .ddev/config.yaml; otherwise they use local PHP. Optional process permissions can be granted in the plugin's Permissions page.\n");
+    content.push_str("\n## Useful actions\n\nUse the Shopware status-bar menu or the Shopware context menu for Generate, Twig, Translations, Project and Development actions. Find Action also accepts `Shopware`.\n\nConsole actions use DDEV when this project contains .ddev/config.yaml; otherwise they use local PHP. Optional process permissions can be granted in the plugin's Permissions page.\n");
     host::open_content_tab(&ContentTab {
         key: "shopware-project".into(),
         title: "Shopware Project".into(),

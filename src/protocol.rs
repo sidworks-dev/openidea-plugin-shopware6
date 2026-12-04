@@ -1,5 +1,5 @@
 use openidea_plugin::{Error, Project};
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 
 pub const SERVER: &str = "shopware-lsp";
@@ -34,14 +34,14 @@ pub fn list(project: &Project, method: &str, params: Value) -> Result<Vec<Value>
     Ok(response.unwrap_or_default())
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Catalog {
     pub protocol_version: u32,
     pub scaffolds: Vec<Scaffold>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Scaffold {
     pub family: String,
@@ -54,7 +54,7 @@ pub struct Scaffold {
     pub options: Vec<Field>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Field {
     pub name: String,
     pub label: String,

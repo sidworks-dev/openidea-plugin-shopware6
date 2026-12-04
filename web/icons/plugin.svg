@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" id="Ebene_1" x="0px" y="0px" viewBox="0 0 171 164">
+<g>
+	<linearGradient id="SVGID_2_" gradientUnits="userSpaceOnUse" x1="100.8197" y1="120.1034" x2="73.4299" y2="44.8505">
+		<stop offset="0" stop-color="#189EFF" />
+        <stop offset="0.188" stop-color="#1FA5FE" />
+        <stop offset="0.4656" stop-color="#33B8FB" />
+        <stop offset="0.797" stop-color="#54D7F6" />
+        <stop offset="1" stop-color="#6BEDF2" />
+	</linearGradient>
+        <path d="M116.9,93.4c0,17.8-15.1,30.2-31.4,30.2c-16.5,0-31.4-12.4-31.4-30.4c0-9.5,4.1-16,11.1-25.4   l20.4-27.4h25.1L92.6,65C104.8,66.7,116.9,77.4,116.9,93.4z M95.9,93.3c0-6.2-4.7-10.5-10.4-10.5c-5.8,0-10.4,4.5-10.4,10.5   c0,6.1,4.6,10.8,10.4,10.8C91.2,104,95.9,99.5,95.9,93.3z" fill="url(#SVGID_2_)" />
+</g>
+</svg>

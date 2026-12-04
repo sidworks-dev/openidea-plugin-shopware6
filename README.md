@@ -32,6 +32,7 @@ This plugin brings that framework knowledge into [OpenIDEA](https://github.com/l
 - **Complete the framework.** Shopware and Symfony completion, hover, references and diagnostics alongside OpenIDEA's language support.
 - **Browse your project.** Search routes, locate a service, inspect extensions and look through Storefront or Administration snippets from Find Action.
 - **Create the next file.** Generate plugin skeletons, migrations, scheduled tasks, Administration components, CMS blocks, Symfony commands and more from the server's scaffold catalog.
+- **Use one Shopware menu.** Generate, Twig, Translations, Project and Development stay together. The central status-bar menu uses native headers and separators; generators retain the PhpStorm categories, labels and Shopware artwork.
 - **Work with Twig inheritance.** Choose parent templates, insert several parent blocks at once, find definitions and create Storefront or Administration overrides.
 - **Build Administration modules.** Generate the module, index component, Twig/SCSS assets, translations and menu entry together.
 - **Manage translations.** Insert indexed keys or extract selected text into locale files, with previews and confirmation before replacing a value.
@@ -65,7 +66,7 @@ Then:
 
 Setup downloads the pinned Shopware LSP executable for your platform and verifies its checksum. It adds the server to OpenIDEA's language definitions, which is currently required to connect a plugin to built-in PHP and Twig support. The manual installer is unsigned and uses OpenIDEA's normal warning and permission confirmation. The separate marketplace package is signed by Sidworks and requires the publisher to be registered in OpenIDEA's marketplace.
 
-If OpenIDEA reports **unknown publisher "sidworks"**, use the `*-manual.oiplugin` download. Marketplace registration is [awaiting review](https://github.com/l0ng-ai/openidea-plugins/pull/464).
+If OpenIDEA reports **unknown publisher "sidworks"**, use the `*-manual.oiplugin` download. The [Sidworks publisher registration](https://github.com/l0ng-ai/openidea-plugins/pull/464) has been merged; refresh the marketplace index if an older IDE profile has not received it yet.
 
 Already have Shopware LSP installed? Use `python3 scripts/setup.py install --server /absolute/path/to/shopware-lsp`. Portable profiles, existing language settings and removal are covered in the [setup guide](docs/setup.md).
 
@@ -73,8 +74,10 @@ Already have Shopware LSP installed? Use `python3 scripts/setup.py install --ser
 
 | You want to… | Do this |
 | --- | --- |
-| Find a route, service, snippet or extension | Open Find Action (`⌘⇧A` / `Ctrl+Shift+A`) and search **Shopware:** |
-| Open the development actions | Right-click the editor → **Shopware → Tools…** |
+| Find a route, service, snippet or extension | Open Find Action (`⌘⇧A` / `Ctrl+Shift+A`) and search **Shopware** |
+| Open the development actions | Click **Shopware** in the status bar; actions are divided by headers and separator lines |
+| Browse the generator menu | Click the Shopware toolbar icon, or **Tools → Shopware…** |
+| Create a plugin, PHP file, app or Administration component | Right-click a folder → **Shopware → New File…**; templates are grouped into Plugin, PHP, App, Administration and Symfony |
 | Generate a file | Open a project file, press **Alt+Enter**, choose **Shopware: New File…** |
 | Generate from the project tree with full previews | Right-click a folder → **Shopware → New File…**; review, then **Alt+Enter → Apply prepared…** |
 | Scaffold an Administration module | **Alt+Enter → Shopware: New Administration Module…**; target `Resources/app/administration/src` |
@@ -88,11 +91,13 @@ Already have Shopware LSP installed? Use `python3 scripts/setup.py install --ser
 
 Your project's `.config/shopware/lsp.yaml` controls Shopware LSP. Base language support, debugging and terminal tools remain part of OpenIDEA. The default framework profile works alongside a PHP server such as Intelephense.
 
+The **Shopware** tool window groups all workflows in one place. Under **Generate**, it shows the same category/generator hierarchy as the official PhpStorm plugin. Double-click a generator to open its form. **Create** prepares the changes for review; apply the prepared action with Alt+Enter to create all files together. OpenIDEA API 1.20 does not allow plugins to extend its existing **New** submenu, so **Shopware → New File…** opens the categorized form. Contributed context menus cannot yet contain separators; the central Shopware status-bar menu uses native headers and separator lines. See the [GUI mapping](docs/gui.md) for the exact presentation and host limits.
+
 ## Updates
 
 Each [release](https://github.com/sidworks-dev/openidea-plugin-shopware6/releases) includes the plugin, a setup bundle, checksums and readable release notes from [CHANGELOG.md](CHANGELOG.md). The plugin's **What's New** shows the same changelog.
 
-Install the new `*-manual.oiplugin` through OpenIDEA. When a release changes the language adapter or server version, run the old bundle's `scripts/setup.py uninstall`, then run setup from the new bundle and restart OpenIDEA. Original language settings are restored on removal. The community marketplace submission is pending review. Until it is listed, use the manual installer; after listing, OpenIDEA can offer signed marketplace updates.
+Install the new `*-manual.oiplugin` through OpenIDEA. When a release changes the language adapter or server version, run the old bundle's `scripts/setup.py uninstall`, then run setup from the new bundle and restart OpenIDEA. Original language settings are restored on removal. The community marketplace registration has been merged. Signed marketplace updates become available after the registry publishes its updated index. The manual installer remains available for direct installation.
 
 ## Permissions
 

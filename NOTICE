@@ -1,5 +1,12 @@
 Shopware 6 OpenIDEA Plugin is an independent Sidworks project.
 
+web/icons/shopware.svg and web/icons/plugin.svg use the GUI and
+plugin artwork from shopware/shopware6-phpstorm-plugin, revision
+ca3c26c94dbf6977593082e92449425fff269057, Copyright (c) 2022 shopware AG,
+under the MIT license. The plugin icon removes unused stylesheet markup and
+inlines paint attributes to fit the host SVG sanitizer; its artwork is unchanged.
+See compat/SHOPWARE-PHPSTORM-LICENSE.
+
 compat/languages/*.toml are copied from l0ng-ai/openidea v0.1.57
 (ceb020857a729c4d337ac8f400b4f7cf0a7d517f), Copyright OpenIDEA contributors,
 licensed under Apache License 2.0. See compat/OPENIDEA-LICENSE.

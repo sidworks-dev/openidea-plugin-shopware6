@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Shopware File</title>
+  <link rel="stylesheet" href="scaffold.css">
+  <script type="module" src="scaffold.mjs"></script>
+</head>
+<body>
+  <form id="scaffold" aria-busy="true">
+    <main>
+      <div class="template-row">
+        <img src="icons/shopware.svg" width="20" height="20" alt="">
+        <label for="template">Template:</label>
+        <select id="template" disabled aria-describedby="description"><option>Loading generators…</option></select>
+      </div>
+      <h1 id="title">New Shopware File</h1>
+      <p id="description" class="description" role="status">Loading the generators available in your project…</p>
+      <div id="fields" hidden>
+        <div class="field">
+          <label for="directory">Create in:</label>
+          <div class="directory"><input id="directory" type="text" required spellcheck="false" autocomplete="off"><button id="browse" type="button">Browse…</button></div>
+        </div>
+        <div class="field"><label for="name">Name:</label><input id="name" type="text" required maxlength="4096" spellcheck="false" autocomplete="off"></div>
+        <hr>
+        <div id="options"></div>
+        <p class="hint">Blank optional fields use the project's defaults.</p>
+      </div>
+      <p id="error" class="error" role="alert" tabindex="-1" hidden></p>
+    </main>
+    <footer>
+      <span id="progress" role="status"></span>
+      <button id="cancel" type="button">Cancel</button>
+      <button id="create" class="primary" type="submit" disabled>Create</button>
+    </footer>
+  </form>
+</body>
+</html>

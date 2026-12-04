@@ -1,8 +1,10 @@
 mod edits;
+mod menu;
 mod module_scaffold;
 mod project_scope;
 mod project_tools;
 mod protocol;
+mod scaffold_ui;
 mod snippets;
 mod twig;
 
@@ -21,6 +23,7 @@ use std::collections::BTreeMap;
 pub struct Shopware {
     pending: Option<PendingScaffold>,
     generation: u64,
+    ui: scaffold_ui::State,
 }
 
 struct PendingScaffold {
@@ -39,6 +42,7 @@ impl Plugin for Shopware {
 
     fn handle_events(&mut self, _events: &[Event], ctx: &Invocation) {
         let _ = project_scope::refresh(ctx.project().as_ref());
+        menu::refresh(ctx);
     }
     fn run_command(
         &mut self,
@@ -59,20 +63,19 @@ impl Plugin for Shopware {
             );
         }
         project_scope::refresh(Some(&project))?;
-        if id == "tools" {
-            let selected = tools_menu(invocation)?;
+        menu::refresh(invocation);
+        if menu::SECTIONS.iter().any(|(section, _, _)| *section == id) {
+            let selected = menu::pick(id, invocation)?;
             return self.run_command(&selected, invocation, None);
         }
         let project = invocation
             .project()
             .ok_or("Open a Shopware or Symfony project first")?;
         match id {
-            "new-file" | "new-admin-module" => {
-                self.prepare_scaffold(
-                    &project,
-                    invocation,
-                    (id == "new-admin-module").then_some("admin-module"),
-                )?;
+            "platform" | "tools" => self.show_platform(&project, invocation)?,
+            "new-file" | "new-admin-module" | "new-plugin" | "new-php" | "new-app"
+            | "new-administration" | "new-symfony" => {
+                self.show_scaffold_form(&project, invocation, id)?;
             }
             "project-overview" => project_tools::overview(&project)?,
             "console" => project_tools::console(&project)?,
@@ -470,7 +473,7 @@ impl FileActions for Shopware {
                 return Ok(resolved);
             }
             Some(data) if data.starts_with("compare-block:") => {
-                return Err("Open Shopware → Tools → Compare Versioned Twig Block to view the diff. OpenIDEA permits diff tabs from commands, not Alt+Enter resolution.".into());
+                return Err("Open Shopware → Twig → Compare Versioned Twig Block to view the diff. OpenIDEA permits diff tabs from commands, not Alt+Enter resolution.".into());
             }
             Some(data) if data.starts_with("block:") => extend_block(&project, doc, &data[6..])?,
             _ => return Err(Error::Invalid("Unknown Shopware action".into())),
@@ -695,50 +698,6 @@ fn extend_block(project: &Project, doc: &Document, block: &str) -> Result<Value,
     )
 }
 
-fn tools_menu(invocation: &Invocation) -> Result<String, Error> {
-    let mut items = Vec::new();
-    if let Some(editor) = invocation.editor() {
-        if editor.language() == "twig" {
-            let source = editor.document()?.text;
-            if twig::has_parent(&source) {
-                items.push(PickItem::new(
-                    "parent-blocks",
-                    "Override parent Twig blocks…",
-                ));
-                items.push(PickItem::new("open-parent", "Open parent Twig template…"));
-            } else {
-                items.push(PickItem::new("add-parent", "Add parent Twig template…"));
-            }
-            items.push(
-                PickItem::new("compare-block", "Compare versioned Twig block…")
-                    .description("Place the caret on a block declaration with version metadata"),
-            );
-        }
-        if ["twig", "javascript", "typescript", "vue", "php"].contains(&editor.language().as_str())
-        {
-            items.push(PickItem::new("insert-translation", "Insert translation…"));
-        }
-    }
-    for (id, label) in [
-        ("new-file", "New file…"),
-        ("new-admin-module", "New Administration module…"),
-        ("find-template", "Find Twig template…"),
-        ("routes", "Browse routes…"),
-        ("service", "Locate service…"),
-        ("storefront-snippets", "Browse Storefront snippets…"),
-        ("admin-snippets", "Browse Administration snippets…"),
-        ("extensions", "Browse extensions…"),
-        ("console", "Run console task…"),
-        ("project-overview", "Project overview"),
-        ("status", "Server connection status"),
-        ("reindex", "Rebuild index"),
-        ("documentation", "Documentation"),
-    ] {
-        items.push(PickItem::new(id, label));
-    }
-    host::pick("Shopware tools", &items)?.ok_or(Error::Cancelled)
-}
-
 fn preview(project: &Project, action: &FileAction) -> Result<(), Error> {
     review(project, action, ReviewContext::EditorCommand).map(|_| ())
 }
@@ -871,49 +830,14 @@ fn check_originals(
 }
 
 impl Shopware {
-    fn prepare_scaffold(
+    fn prepare_generated_scaffold(
         &mut self,
         project: &Project,
-        invocation: &Invocation,
-        kind: Option<&str>,
+        doc: Document,
+        response: Value,
+        title: &str,
     ) -> Result<(), Error> {
         self.pending = None;
-        let doc = if let Some(editor) = invocation.editor() {
-            let snapshot = editor.document()?;
-            Document {
-                path: editor.path(),
-                language: editor.language(),
-                version: snapshot.version,
-                text: snapshot.text,
-            }
-        } else {
-            let path = format!("{}/composer.json", project.root()?.trim_end_matches('/'));
-            Document {
-                text: project.read_file(&path)?,
-                path,
-                language: "json".into(),
-                version: 0,
-            }
-        };
-        let selected = invocation.selected_paths();
-        let directory = selected
-            .first()
-            .map(|path| -> Result<&str, Error> {
-                Ok(
-                    if project.stat(path)?.kind == openidea_plugin::FileKind::Directory {
-                        path.as_str()
-                    } else {
-                        path.rsplit_once('/').map_or(path.as_str(), |(dir, _)| dir)
-                    },
-                )
-            })
-            .transpose()?;
-        let response = scaffold_in(project, &doc, protocol::catalog(project)?, kind, directory)?;
-        let title = if kind == Some("admin-module") {
-            "Administration Module"
-        } else {
-            "New File"
-        };
         let action = edits::action_from_response(&project.root()?, &response, title)?;
         let originals = review(project, &action, ReviewContext::ScaffoldCommand)?;
         self.generation = self.generation.wrapping_add(1);
@@ -992,7 +916,7 @@ impl openidea_plugin::providers::Providers for Shopware {
     }
 }
 
-register_plugin!(Shopware, providers, file_actions);
+register_plugin!(Shopware, providers, file_actions, views);
 
 #[cfg(test)]
 mod tests;

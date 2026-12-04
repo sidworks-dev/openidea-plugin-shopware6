@@ -110,6 +110,35 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(bundle.read("setup/notes.md"), b"Release notes\n")
             self.assertEqual(bundle.getinfo("setup/notes.md").date_time, (1980, 1, 1, 0, 0, 0))
 
+    def test_gui_assets_and_their_license_are_present_in_the_installable_package(self):
+        import tomllib
+        manifest = tomllib.loads((ROOT / "plugin.toml").read_text())
+        files = build.package_files(manifest)
+        required = {"web/scaffold.html", "web/scaffold.mjs", "web/scaffold.css",
+                    "web/icons/shopware.svg", "web/icons/plugin.svg", "compat/SHOPWARE-PHPSTORM-LICENSE"}
+        self.assertTrue(required.issubset(files))
+        self.assertIn(manifest["icon"], files)
+        for command in manifest["contributes"]["commands"]:
+            if command["icon"].endswith(".svg"):
+                self.assertIn(command["icon"], files)
+        package = self.root / "gui.oiplugin"
+        # A build's WASM is generated later; static resources are already exact.
+        build.archive(package, {name:path for name,path in files.items() if name in required})
+        with zipfile.ZipFile(package) as archive:
+            self.assertEqual(set(archive.namelist()), required)
+            for name in required:
+                self.assertEqual(archive.read(name), (ROOT / name).read_bytes())
+
+    def test_context_menus_have_one_shopware_root_and_clear_workflow_sections(self):
+        import tomllib
+        manifest = tomllib.loads((ROOT / "plugin.toml").read_text())
+        for location in ("editor.context", "projectView.context"):
+            entries = [entry for entry in manifest["contributes"]["menus"] if entry["menu"] == location]
+            self.assertEqual({entry.get("submenu") for entry in entries}, {"Shopware"})
+            self.assertEqual([entry["command"] for entry in entries],
+                             ["new-file", "twig-tools", "translation-tools", "project-tools", "developer-tools"])
+            self.assertTrue(all("plugin.sidworks.shopware6.active" in entry["when"] for entry in entries))
+
     def test_release_commits_versions_and_pushes_an_annotated_tag_atomically(self):
         remote = self.root.parent / (self.root.name + "-remote.git")
         self.addCleanup(lambda: __import__("shutil").rmtree(remote, ignore_errors=True))

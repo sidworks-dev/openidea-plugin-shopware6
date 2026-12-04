@@ -1,5 +1,19 @@
 # Release validation
 
+## 0.3.0 interface update — 2026-12-04
+
+The new interface uses one Shopware context submenu and tool window. Its central status-bar menu uses the SDK's native headers and separators. The generator categories, labels, component-mode behavior and icons were compared with the official PhpStorm adapter at revision `ca3c26c94dbf6977593082e92449425fff269057`.
+
+- 52 Rust tests cover the existing workflows, category mapping, native tree data/icons, native status-menu sections, scope changes, form sessions, invalid options and target/source validation.
+- 32 Python tests cover packaging/signing/setup/release checks, including the complete GUI asset set and the single context-menu root.
+- Seven dependency-free Node tests cover form defaults, absent options, component applicability, stale override values and typed form submission.
+- An isolated browser pass rendered all 22 generator forms, dark/light themes and a 360px-wide dialog. It exercised mode changes, restored names, submission, busy/error recovery, directory updates and cancellation without browser errors or horizontal overflow. The browser uses a mocked UI bridge and the real 0.3.61 catalog; this does not establish native event routing or filesystem application.
+- The official OpenIDEA 0.1.57 CLI accepts the package and its SVG/web assets. The plugin icon retains the upstream artwork with styles inlined for the host sanitizer.
+
+This version is not installed or reloaded into the user's running IDE at their request. Native desktop acceptance of the new form/menu is left for the user's installation. The older desktop results below remain historical checks for their stated versions.
+
+## Previous release evidence
+
 Validated on 2026-12-03, macOS arm64, Rust 1.94.0.
 
 | Check | Result |

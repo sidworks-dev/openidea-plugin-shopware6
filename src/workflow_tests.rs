@@ -470,13 +470,30 @@ fn project_tree_scaffold_previews_then_applies_as_a_dialog_free_native_action() 
         "shopware/scaffold/create",
         &response.to_string(),
     );
-    for answer in ["0", "/project/target", "configuration", "yes"] {
-        mock.answer_next_prompt(Some(&[answer]));
-    }
     let mut plugin = Shopware::default();
     plugin
         .run_command("new-file", &mock.invocation(), None)
         .unwrap();
+    assert_eq!(mock.revealed_views(), vec!["scaffold-form"]);
+    assert!(
+        !mock
+            .language_server_requests()
+            .iter()
+            .any(|r| r.method.ends_with("/create"))
+    );
+    mock.answer_next_prompt(Some(&["yes"]));
+    openidea_plugin::views::Views::handle(
+        &mut plugin,
+        "scaffold-form",
+        openidea_plugin::views::ViewEvent::Message(
+            json!({"op":"submit","session":1,
+            "family":"shopware","kind":"system-config","directory":"/project/target",
+            "name":"configuration","options":{}})
+            .to_string(),
+        ),
+        &mock.invocation(),
+    )
+    .unwrap();
     assert!(!mock.opened_diffs().is_empty());
     assert!(
         !mock
@@ -512,6 +529,7 @@ fn prepared_scaffold_rejects_a_collision_created_after_review() {
             action: FileAction::default(),
             originals: BTreeMap::from([("/project/new.php".into(), None)]),
         }),
+        ..Default::default()
     };
     let action = plugin
         .file_actions(&doc, Range::default())

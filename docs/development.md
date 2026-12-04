@@ -1,5 +1,7 @@
 # Development
 
+The Shopware Platform UI is mapped in [gui.md](gui.md). Run its dependency-free form tests with `node --test tests/scaffold.test.mjs` (Node 20+), alongside the Rust and Python checks. The JavaScript only collects form values; Rust owns project/session validation and generation requests.
+
 The component is Rust compiled to `wasm32-wasip2`. OpenIDEA's Rust SDK is pinned to a release revision and dependencies are locked. Python tooling uses only the standard library.
 
 ```sh

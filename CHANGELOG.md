@@ -4,6 +4,19 @@ All notable changes to Shopware 6 OpenIDEA Plugin. Newest first; GitHub releases
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
+### Added
+
+- One Shopware tool window with Generate, Twig, Translations, Project and Development sections, including the official PhpStorm generator category order: Plugin, PHP, App, Administration and Symfony. Generators retain the server catalog labels and descriptions.
+- A single theme-aware scaffold form with target-directory browsing, name and generator options, inline validation and Administration component mode handling. Generated changes keep the existing preview and atomic undo flow.
+- Original Shopware GUI and plugin icons, with attribution; icons on commands, the tool window, generator entries and toolbar.
+- One Shopware context submenu, divided into generation, Twig, translation, project and development entry points. The central Shopware status-bar menu uses native headers and separator lines. Tools-menu and toolbar shortcuts open the same tool window; unrelated projects do not show Shopware tooling.
+
+### Notes
+
+- OpenIDEA API 1.20 does not expose nested entries inside its existing New menu. The context menu opens categorized forms or section pickers; the tool window provides the full category/generator hierarchy. Context separators are not exposed by the plugin API; the central status-bar menu supplies real native separators.
+
 ## [0.2.4] - 2026-12-03
 
 ### Fixed

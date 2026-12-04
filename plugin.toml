@@ -1,10 +1,11 @@
 id = "sidworks.shopware6"
 name = "Shopware 6 OpenIDEA Plugin"
-version = "0.2.4"
+version = "0.3.0"
 description = "Shopware 6 development in OpenIDEA: Twig inheritance, translations, Administration modules, scaffolds, console tasks and Symfony intelligence powered by Shopware LSP."
 authors = ["Sidworks"]
 homepage = "https://github.com/sidworks-dev/openidea-plugin-shopware6"
 license = "MIT"
+icon = "web/icons/plugin.svg"
 change-notes-file = "CHANGELOG.md"
 categories = ["frameworks"]
 engines.openidea = "^1.20"
@@ -17,190 +18,296 @@ optional = ["process:ddev", "process:php"]
 
 [[contributes.commands]]
 id = "new-file"
-title = "Shopware: New File…"
+title = "New File…"
 category = "Shopware"
+icon = "web/icons/shopware.svg"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
 
 [[contributes.commands]]
 id = "new-admin-module"
 title = "Shopware: New Administration Module…"
 category = "Shopware"
+icon = "web/icons/shopware.svg"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
-
-[[contributes.menus]]
-menu = "projectView.context"
-command = "new-file"
-submenu = "Shopware"
-when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
-
-[[contributes.menus]]
-menu = "projectView.context"
-command = "new-admin-module"
-submenu = "Shopware"
-when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
-
-[[contributes.menus]]
-menu = "editor.context"
-command = "new-file"
-submenu = "Shopware"
-when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
-
-[[contributes.menus]]
-menu = "editor.context"
-command = "new-admin-module"
-submenu = "Shopware"
-when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
 
 [[contributes.commands]]
 id = "tools"
 title = "Shopware: Tools…"
 category = "Shopware"
+icon = "web/icons/shopware.svg"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
 
 [[contributes.commands]]
 id = "project-overview"
 title = "Shopware: Project Overview"
 category = "Shopware"
+icon = "info"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
 
 [[contributes.commands]]
 id = "console"
 title = "Shopware: Run Console Task…"
 category = "Shopware"
+icon = "terminal"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
 
 [[contributes.commands]]
 id = "parent-blocks"
 title = "Shopware: Override Parent Twig Blocks…"
 category = "Shopware"
+icon = "file-code"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen && editorLangId == twig"
 
 [[contributes.commands]]
 id = "add-parent"
 title = "Shopware: Add Parent Twig Template…"
 category = "Shopware"
+icon = "plus"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen && editorLangId == twig"
 
 [[contributes.commands]]
 id = "open-parent"
 title = "Shopware: Open Parent Twig Template…"
 category = "Shopware"
+icon = "folder-open"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen && editorLangId == twig"
 
 [[contributes.commands]]
 id = "find-template"
 title = "Shopware: Find Twig Template…"
 category = "Shopware"
+icon = "search"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
 
 [[contributes.commands]]
 id = "compare-block"
 title = "Shopware: Compare Versioned Twig Block…"
 category = "Shopware"
+icon = "diff"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen && editorLangId == twig"
 
 [[contributes.commands]]
 id = "insert-translation"
 title = "Shopware: Insert Translation…"
 category = "Shopware"
+icon = "file-json"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen && editorFocus"
-
-[[contributes.menus]]
-menu = "editor.context"
-command = "tools"
-submenu = "Shopware"
-when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
-
-[[contributes.menus]]
-menu = "editor.context"
-command = "parent-blocks"
-submenu = "Shopware"
-when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
-
-[[contributes.menus]]
-menu = "editor.context"
-command = "open-parent"
-submenu = "Shopware"
-when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
-
-[[contributes.menus]]
-menu = "editor.context"
-command = "insert-translation"
-submenu = "Shopware"
-when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
-
-[[contributes.menus]]
-menu = "editor.context"
-command = "find-template"
-submenu = "Shopware"
-when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
-
-[[contributes.menus]]
-menu = "editor.context"
-command = "project-overview"
-submenu = "Shopware"
-when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
-
-[[contributes.menus]]
-menu = "projectView.context"
-command = "project-overview"
-submenu = "Shopware"
-when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
-
-[[contributes.menus]]
-menu = "projectView.context"
-command = "console"
-submenu = "Shopware"
-when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
 
 [[contributes.commands]]
 id = "status"
 title = "Shopware: Server Status and Capabilities"
 category = "Shopware"
+icon = "info"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
 
 [[contributes.commands]]
 id = "routes"
 title = "Shopware: Browse Routes"
 category = "Shopware"
+icon = "branch"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
 
 [[contributes.commands]]
 id = "service"
 title = "Shopware: Locate Service"
 category = "Shopware"
+icon = "search"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
 
 [[contributes.commands]]
 id = "storefront-snippets"
 title = "Shopware: Browse Storefront Snippets"
 category = "Shopware"
+icon = "file-json"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
 
 [[contributes.commands]]
 id = "admin-snippets"
 title = "Shopware: Browse Administration Snippets"
 category = "Shopware"
+icon = "file-json"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
 
 [[contributes.commands]]
 id = "extensions"
 title = "Shopware: Browse Extensions"
 category = "Shopware"
+icon = "plugin"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
 
 [[contributes.commands]]
 id = "reindex"
 title = "Shopware: Rebuild Index"
 category = "Shopware"
+icon = "refresh"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
 
 [[contributes.commands]]
 id = "documentation"
 title = "Shopware: Open Documentation"
 category = "Shopware"
+icon = "help"
 when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
 
 [[contributes.providers]]
 kinds = ["code-actions", "completion"]
 languages = ["php", "twig", "xml", "yaml", "json", "javascript", "typescript", "typescriptreact", "vue", "scss", "markdown"]
+
+[[contributes.commands]]
+id = "platform"
+title = "Shopware…"
+category = "Shopware"
+icon = "web/icons/shopware.svg"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
+
+[[contributes.commands]]
+id = "new-plugin"
+title = "Plugin…"
+category = "Shopware"
+icon = "web/icons/shopware.svg"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
+
+[[contributes.commands]]
+id = "new-php"
+title = "PHP…"
+category = "Shopware"
+icon = "web/icons/shopware.svg"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
+
+[[contributes.commands]]
+id = "new-app"
+title = "App…"
+category = "Shopware"
+icon = "web/icons/shopware.svg"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
+
+[[contributes.commands]]
+id = "new-administration"
+title = "Administration…"
+category = "Shopware"
+icon = "web/icons/shopware.svg"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
+
+[[contributes.commands]]
+id = "new-symfony"
+title = "Symfony…"
+category = "Shopware"
+icon = "web/icons/shopware.svg"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
+
+[[contributes.views]]
+id = "platform"
+title = "Shopware"
+icon = "web/icons/shopware.svg"
+location = "left"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
+
+[[contributes.dialogs]]
+id = "scaffold-form"
+title = "New Shopware File"
+web = "web/scaffold.html"
+width = 680
+height = 620
+
+[[contributes.fileIcons]]
+id = "shopware"
+patterns = []
+icon = "web/icons/shopware.svg"
+
+[[contributes.commands]]
+id = "twig-tools"
+title = "Twig…"
+category = "Shopware"
+icon = "file-code"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
+
+[[contributes.commands]]
+id = "translation-tools"
+title = "Translations…"
+category = "Shopware"
+icon = "file-json"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
+
+[[contributes.commands]]
+id = "project-tools"
+title = "Project…"
+category = "Shopware"
+icon = "folder-open"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
+
+[[contributes.commands]]
+id = "developer-tools"
+title = "Development…"
+category = "Shopware"
+icon = "terminal"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "new-file"
+submenu = "Shopware"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "twig-tools"
+submenu = "Shopware"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "translation-tools"
+submenu = "Shopware"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "project-tools"
+submenu = "Shopware"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "developer-tools"
+submenu = "Shopware"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "new-file"
+submenu = "Shopware"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "twig-tools"
+submenu = "Shopware"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "translation-tools"
+submenu = "Shopware"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "project-tools"
+submenu = "Shopware"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "developer-tools"
+submenu = "Shopware"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php)"
+
+[[contributes.menus]]
+menu = "tools"
+command = "platform"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
+
+[[contributes.menus]]
+menu = "mainToolbar"
+command = "platform"
+when = "(plugin.sidworks.shopware6.active || workspaceContains:vendor/shopware/core/Kernel.php || workspaceContains:vendor/shopware/platform/src/Core/Kernel.php) && projectOpen"
